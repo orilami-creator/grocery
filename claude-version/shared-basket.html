@@ -1,0 +1,634 @@
+<title>הסל שלנו</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow phone-first RTL column; sticky header with tabs; amounts edited in a bottom sheet. */
+:root {
+  --bg: #EEF3EC;
+  --surface: #FFFFFF;
+  --sunk: #E2EADF;
+  --ink: #15231A;
+  --muted: #5E6F63;
+  --line: #D3DDD0;
+  --accent: #2E7A4C;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #D9EDDF;
+  --tag: #F3D05A;
+  --tag-ink: #2B2405;
+  --danger: #B5412F;
+  --shadow: 0 10px 40px rgba(21, 35, 26, .18);
+  --f-display: "Rubik", "Arial Hebrew", system-ui, sans-serif;
+  --f-body: "Heebo", "Arial Hebrew", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1611; --surface: #16211A; --sunk: #1D2A21; --ink: #E4EDE6; --muted: #98AA9D;
+    --line: #2A3A2F; --accent: #62C08A; --accent-ink: #0B1A10; --accent-soft: #1F3A29;
+    --tag: #E5C14E; --tag-ink: #221C02; --danger: #E2806F; --shadow: 0 10px 40px rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1611; --surface: #16211A; --sunk: #1D2A21; --ink: #E4EDE6; --muted: #98AA9D;
+  --line: #2A3A2F; --accent: #62C08A; --accent-ink: #0B1A10; --accent-soft: #1F3A29;
+  --tag: #E5C14E; --tag-ink: #221C02; --danger: #E2806F; --shadow: 0 10px 40px rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input, select { font: inherit; color: inherit; }
+button, label.btn { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; }
+
+.wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+header.top .wrap { padding-block: 14px 10px; display: grid; gap: 12px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brand h1 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; }
+.sync { font-size: .78rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.sync.live i { background: var(--accent); }
+.sync.warn i { background: var(--danger); }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--sunk); padding: 4px; border-radius: 12px; }
+.tabs button { border: 0; background: transparent; padding: 8px 6px; border-radius: 9px; font-weight: 600; font-size: .95rem; color: var(--muted); display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.count { font-size: .75rem; background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 7px; font-variant-numeric: tabular-nums; }
+
+main .wrap { padding-block: 16px 120px; display: grid; gap: 22px; }
+
+.banner { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .88rem; color: var(--muted); }
+.banner.warn { border-color: var(--danger); color: var(--ink); }
+
+.summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.summary strong { font-family: var(--f-display); font-size: 1.2rem; font-weight: 600; }
+.summary span { color: var(--muted); font-size: .88rem; }
+
+section.group { display: grid; gap: 8px; }
+.group h2 { margin: 0; font-size: .82rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.group h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.check { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
+.check span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; transition: background .15s, border-color .15s; }
+.check svg { width: 14px; height: 14px; opacity: 0; stroke: var(--accent-ink); }
+.row.done .check span { background: var(--accent); border-color: var(--accent); }
+.row.done .check svg { opacity: 1; }
+.row-main { flex: 1; min-width: 0; border: 0; background: transparent; text-align: start; padding-block: 10px; padding-inline: 0 14px; display: flex; align-items: center; gap: 12px; }
+.thumb { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--sunk); }
+.row.done .thumb { opacity: .5; }
+.row-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.row-text .name { font-weight: 500; overflow-wrap: anywhere; }
+.row-text .meta { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.row.done .name { text-decoration: line-through; color: var(--muted); }
+
+.qty { flex: none; font-weight: 600; font-size: .88rem; background: var(--tag); color: var(--tag-ink); padding: 3px 9px; border-radius: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.done .qty { background: var(--sunk); color: var(--muted); }
+
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 10px 14px; border-radius: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.danger { color: var(--danger); }
+.btn.danger.armed { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+.btn.small { padding: 6px 10px; font-size: .85rem; border-radius: 8px; }
+.btn:disabled, .btn.busy { opacity: .55; cursor: default; }
+
+.empty { text-align: center; padding: 40px 12px; display: grid; gap: 10px; justify-items: center; }
+.empty h2 { margin: 0; font-family: var(--f-display); font-size: 1.35rem; font-weight: 600; }
+.empty p { margin: 0; color: var(--muted); max-width: 32ch; }
+
+/* Add view */
+.search { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; border-radius: 99px; font-size: .9rem; font-weight: 500; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; text-align: start; display: grid; align-content: space-between; min-width: 0; overflow: hidden; }
+.tile img { width: 100%; aspect-ratio: 4 / 3; max-width: 100%; object-fit: cover; display: block; background: var(--sunk); }
+.tile .body { padding: 10px 12px 12px; display: grid; gap: 6px; }
+.tile .name { font-weight: 500; overflow-wrap: anywhere; }
+.tile .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+.tile.on { border-color: var(--accent); background: var(--accent-soft); }
+.tile .qty { font-size: .78rem; padding: 1px 6px; }
+.free { background: var(--surface); border: 1px dashed var(--accent); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+.free p { margin: 0; font-size: .85rem; color: var(--muted); }
+
+/* Catalog view */
+.intro { color: var(--muted); font-size: .9rem; margin: 0; }
+.cat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.cat-head { display: flex; gap: 6px; align-items: center; }
+.cat-head input { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 600; font-size: 1.1rem; border: 1px solid transparent; background: transparent; padding: 6px 8px; border-radius: 8px; }
+.cat-head input:hover, .cat-head input:focus { border-color: var(--line); background: var(--bg); }
+.icon-btn { flex: none; min-width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: inline-grid; place-items: center; font-size: .9rem; color: var(--muted); padding: 0 6px; }
+.icon-btn:disabled { opacity: .4; }
+.icon-btn.armed { background: var(--danger); color: var(--surface); border-color: var(--danger); padding: 0 10px; font-size: .8rem; font-weight: 600; }
+.icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cat-items { list-style: none; margin: 0; padding: 0; display: grid; }
+.cat-items li { display: flex; align-items: center; gap: 8px; padding-block: 6px; border-top: 1px solid var(--line); }
+.cat-items li .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cat-items .thumb { width: 34px; height: 34px; border-radius: 6px; }
+select.unit { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 5px 6px; font-size: .85rem; }
+form.inline { display: flex; gap: 6px; }
+form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+.open-note { margin: 0; font-size: .88rem; color: var(--muted); }
+
+/* Sheet */
+.backdrop { position: fixed; inset: 0; background: rgba(10, 20, 14, .45); z-index: 20; animation: fade .15s ease; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto; animation: rise .2s ease; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.sheet .wrap { padding-block: 18px 0; display: grid; gap: 16px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.sheet-head h2 { margin: 0; font-family: var(--f-display); font-size: 1.45rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.sheet-head p { margin: 2px 0 0; color: var(--muted); font-size: .88rem; }
+.photo { display: flex; gap: 12px; align-items: center; }
+.photo img { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; background: var(--sunk); flex: none; }
+.photo .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.scale { display: grid; grid-template-columns: 56px 1fr 56px; gap: 10px; align-items: stretch; }
+.scale button { border: 1px solid var(--line); background: var(--bg); border-radius: 14px; font-size: 1.6rem; font-weight: 500; }
+.readout { background: var(--ink); color: var(--tag); border-radius: 14px; padding: 12px; text-align: center; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+.readout b { font-size: 2.3rem; font-weight: 600; }
+.readout small { font-size: 1.05rem; margin-inline-start: 6px; opacity: .85; }
+.label { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
+.chips.wrapping { flex-wrap: wrap; overflow: visible; }
+.note-in { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+.sheet-actions { display: flex; gap: 8px; }
+.sheet-actions .primary { flex: 1; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+
+@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div dir="rtl" lang="he">
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>הסל שלנו</h1>
+      <span class="sync" id="sync"><i></i><span>מתחבר…</span></span>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" id="tab-list" data-view="list" aria-selected="true">רשימה <span class="count" id="count" hidden>0</span></button>
+      <button role="tab" id="tab-add" data-view="add" aria-selected="false">הוספה</button>
+      <button role="tab" id="tab-catalog" data-view="catalog" aria-selected="false">קטלוג</button>
+    </nav>
+  </div>
+</header>
+<main><div class="wrap" id="main">
+  <div class="empty"><h2>טוען את הרשימה</h2><p>רשימת הקניות והקטלוג שלכם יופיעו כאן.</p></div>
+</div></main>
+<div id="sheet-root"></div>
+<div class="toast" id="toast" hidden></div>
+</div>
+
+<script>
+document.documentElement.setAttribute("dir", "rtl");
+document.documentElement.setAttribute("lang", "he");
+
+const UNITS = {
+  kg:     { label: "ק״ג",   step: 0.25, min: 0.25, presets: [0.5, 1, 1.5, 2] },
+  g:      { label: "גרם",   step: 50,   min: 50,   presets: [100, 250, 500] },
+  pcs:    { label: "יח׳",   step: 1,    min: 1,    presets: [1, 2, 4, 6] },
+  pack:   { label: "מארז",  step: 1,    min: 1,    presets: [1, 2, 3] },
+  l:      { label: "ליטר",  step: 0.5,  min: 0.5,  presets: [1, 1.5, 2] },
+  bottle: { label: "בקבוק", step: 1,    min: 1,    presets: [1, 2, 4] },
+};
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CAM_SVG = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+const S = {
+  mode: "loading", catLoaded: false, listLoaded: false, stale: false, error: null,
+  catalog: { categories: [] }, list: {},
+  view: "list", filter: "all", q: "", sheet: null, confirm: null, drafts: {}, uploading: null,
+  myId: null, names: {},
+};
+
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "html") el.innerHTML = v; // static markup only
+    else if (k === "value") el.value = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const uid = (p) => p + Math.random().toString(36).slice(2, 9);
+const unitOf = (u) => UNITS[u] || UNITS.pcs;
+const num = (q) => String(Number((+q).toFixed(2)));
+const fmt = (q, u) => num(q) + " " + unitOf(u).label;
+const validPhoto = (p) => typeof p === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(p) ? p : null;
+function img(id, cls) {
+  const p = validPhoto(id); if (!p) return null;
+  return h("img", { class: cls, src: "/_blob/" + p, alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
+}
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2600);
+}
+let confirmTimer;
+function arm(key) { S.confirm = key; clearTimeout(confirmTimer); confirmTimer = setTimeout(() => { S.confirm = null; render(); renderSheet(); }, 3500); render(); }
+function armed(key) { return S.confirm === key; }
+function normalizeCatalog(d) {
+  const cats = Array.isArray(d && d.categories) ? d.categories : [];
+  return { categories: cats.filter(c => c && c.id).map(c => ({
+    id: String(c.id), name: String(c.name || "ללא שם"), open: !!c.open,
+    items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", photo: validPhoto(i.photo) })),
+  })) };
+}
+function findItem(id) {
+  for (const c of S.catalog.categories) for (const i of c.items) if (i.id === id) return { item: i, cat: c };
+  return null;
+}
+const openCat = () => S.catalog.categories.find(c => c.open);
+function photoFor(id, entry) { const f = findItem(id); return (f && f.item.photo) || (entry && validPhoto(entry.photo)) || null; }
+
+/* Resize a picked photo to a small JPEG before uploading. */
+function shrink(file, max = 900) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file); const im = new Image();
+    im.onload = () => {
+      const r = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error("encode")), "image/jpeg", 0.82);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
+    im.src = url;
+  });
+}
+
+/* ---------- store: shared db, or this device as a fallback ---------- */
+const Store = {
+  db: null, user: null, assets: null, chains: {},
+  async init() {
+    let db = null, user = null;
+    const c = window.claude;
+    if (c && typeof c.use === "function") {
+      try { [db, user] = await Promise.all([c.use("db"), c.use("user")]); } catch (e) {}
+      c.use("assets").then(a => { this.assets = a; render(); renderSheet(); }, () => {});
+    }
+    this.user = user;
+    if (db) {
+      this.db = db; S.mode = "db";
+      try { S.myId = user ? await user.id() : null; } catch (e) {}
+      this.subscribe();
+    } else {
+      S.mode = "local"; this.loadLocal();
+    }
+    render();
+  },
+  subscribe() {
+    let confirmedCat = false, confirmedList = false;
+    const timer = setTimeout(() => { if (!(confirmedCat && confirmedList)) { S.stale = true; render(); } }, 10000);
+    const settle = () => { if (confirmedCat && confirmedList) { clearTimeout(timer); S.stale = false; } };
+    const fail = (e) => { clearTimeout(timer); S.error = e && e.code === "revoked" ? "ההרשאה שלך לרשימה השתנתה." : "החיבור לרשימה המשותפת נותק. רעננו את הדף כדי להתחבר מחדש."; render(); };
+    this.db.doc("catalog/main").onSnapshot((s) => {
+      S.catalog = s.exists ? normalizeCatalog(s.data()) : { categories: [] };
+      S.catLoaded = true; if (!s.metadata.fromCache) confirmedCat = true; settle(); render(); renderSheet();
+    }, fail);
+    this.db.collection("list").onSnapshot((s) => {
+      const m = {}; s.docs.forEach(d => { m[d.id] = d.data(); });
+      S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) confirmedList = true; settle();
+      this.loadNames(); render();
+    }, fail);
+  },
+  async loadNames() {
+    if (!this.user) return;
+    const ids = [...new Set(Object.values(S.list).map(v => v.by).filter(b => typeof b === "string" && !(b in S.names)))];
+    if (!ids.length) return;
+    ids.forEach(id => (S.names[id] = ""));
+    try { const ps = await this.user.profiles(ids); ids.forEach(id => { S.names[id] = (ps && ps[id] && ps[id].name) || ""; }); render(); } catch (e) {}
+  },
+  serial(path, fn) {
+    const p = (this.chains[path] || Promise.resolve()).then(fn, fn);
+    this.chains[path] = p.catch(() => {});
+    return p.catch((e) => {
+      toast(e && e.code === "invalid_argument" ? "יש לך הרשאת צפייה בלבד. בקשו הרשאת עריכה." : e && e.code === "quota_exceeded" ? "הרשימה מלאה. נקו קודם כמה פריטים." : "השמירה נכשלה. בדקו את החיבור ונסו שוב.");
+      throw e;
+    });
+  },
+  setItem(id, data) {
+    if (this.db) return this.serial("list/" + id, () => this.db.doc("list/" + id).set(data));
+    S.list[id] = data; this.saveLocal(); render(); return Promise.resolve();
+  },
+  removeItem(id) {
+    if (this.db) return this.serial("list/" + id, () => this.db.doc("list/" + id).delete());
+    delete S.list[id]; this.saveLocal(); render(); return Promise.resolve();
+  },
+  saveCatalog(cat) {
+    S.catalog = cat; render();
+    if (this.db) return this.serial("catalog/main", () => this.db.doc("catalog/main").set(cat));
+    this.saveLocal(); return Promise.resolve();
+  },
+  async upload(file) {
+    if (!this.assets) throw { code: "not_granted" };
+    const blob = await shrink(file);
+    const r = await this.assets.upload(blob, { type: "image/jpeg" });
+    return r.id;
+  },
+  loadLocal() {
+    try {
+      const raw = JSON.parse(localStorage.getItem("basket") || "null");
+      if (raw) { S.catalog = normalizeCatalog(raw.catalog); S.list = raw.list || {}; }
+    } catch (e) {}
+    S.catLoaded = S.listLoaded = true;
+  },
+  saveLocal() { try { localStorage.setItem("basket", JSON.stringify({ catalog: S.catalog, list: S.list })); } catch (e) {} },
+};
+
+/* ---------- rendering ---------- */
+function render() {
+  const a = document.activeElement;
+  const keep = a && a.id && $("#main").contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+  renderChrome();
+  $("#main").replaceChildren(...[].concat(view()));
+  if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+}
+function renderChrome() {
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.view === S.view));
+  const todo = Object.values(S.list).filter(v => !v.done).length;
+  const c = $("#count"); c.textContent = todo; c.hidden = !todo;
+  const sync = $("#sync"); const label = sync.querySelector("span");
+  sync.className = "sync";
+  if (S.mode === "loading") label.textContent = "מתחבר…";
+  else if (S.mode === "local") { label.textContent = "במכשיר הזה בלבד"; sync.classList.add("warn"); }
+  else if (S.error || S.stale) { label.textContent = "לא מחובר"; sync.classList.add("warn"); }
+  else { label.textContent = "מסונכרן"; sync.classList.add("live"); }
+}
+function view() {
+  const out = [];
+  if (S.mode === "local") out.push(h("div", { class: "banner" }, "אין חיבור לרשימה המשותפת, ולכן השינויים נשמרים רק במכשיר הזה. פתחו את הקישור המשותף כשאתם מחוברים ל־claude.ai כדי לסנכרן."));
+  if (S.error) out.push(h("div", { class: "banner warn" }, S.error));
+  else if (S.stale) out.push(h("div", { class: "banner warn" }, "אין עדיין חיבור לרשימה המשותפת. ייתכן שמה שמוצג לא מעודכן."));
+  if (!(S.catLoaded && S.listLoaded)) { out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
+  if (S.view === "list") out.push(...listView());
+  else if (S.view === "add") out.push(...addView());
+  else out.push(...catalogView());
+  return out;
+}
+
+function byline(v) {
+  if (!v.by) return null;
+  if (v.by === S.myId) return "נוסף על ידך";
+  const n = S.names[v.by]; return n ? "נוסף על ידי " + n : null;
+}
+function listRow(e) {
+  const meta = [e.note, byline(e)].filter(Boolean).join(" · ");
+  return h("li", { class: "row" + (e.done ? " done" : "") },
+    h("button", { class: "check", "aria-pressed": String(!!e.done), "aria-label": (e.done ? "החזר לרשימה: " : "סמן שנקנה: ") + e.name, onclick: () => toggle(e) }, h("span", { html: CHECK_SVG })),
+    h("button", { class: "row-main", onclick: () => openSheet(e.id), "aria-label": "עריכת " + e.name },
+      img(photoFor(e.id, e), "thumb"),
+      h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: e.name }), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
+      h("span", { class: "qty", text: fmt(e.qty, e.unit) })));
+}
+function listView() {
+  const entries = Object.entries(S.list).map(([id, v]) => ({ ...v, id }));
+  if (!entries.length) return [h("div", { class: "empty" },
+    h("h2", { text: "הרשימה ריקה" }),
+    h("p", { text: "בחרו פריטים מהקטלוג וקבעו כמה צריך. מי שאיתכם ברשימה יראה אותם מיד." }),
+    h("button", { class: "btn primary", onclick: () => go("add") }, "הוספת פריטים"))];
+  const todo = entries.filter(e => !e.done), done = entries.filter(e => e.done);
+  const out = [h("div", { class: "summary" }, h("strong", { text: todo.length ? (todo.length === 1 ? "פריט אחד לקנות" : todo.length + " פריטים לקנות") : "הכול נקנה" }), h("span", { text: done.length ? done.length + " כבר בעגלה" : "הקישו על העיגול כשהפריט בעגלה" }))];
+  const groups = [], known = new Set();
+  for (const c of S.catalog.categories) {
+    known.add(c.id);
+    const rows = todo.filter(e => e.cat === c.id);
+    if (rows.length) groups.push({ name: c.name, rows });
+  }
+  const other = todo.filter(e => !known.has(e.cat));
+  if (other.length) groups.push({ name: "ללא קטגוריה", rows: other });
+  for (const g of groups) {
+    g.rows.sort((a, b) => a.name.localeCompare(b.name, "he"));
+    out.push(h("section", { class: "group" }, h("h2", { text: g.name + " · " + g.rows.length }), h("ul", { class: "rows" }, g.rows.map(listRow))));
+  }
+  if (done.length) {
+    done.sort((a, b) => a.name.localeCompare(b.name, "he"));
+    out.push(h("section", { class: "group" }, h("h2", { text: "בעגלה · " + done.length }), h("ul", { class: "rows" }, done.map(listRow)),
+      h("div", {}, h("button", { class: "btn danger small" + (armed("clear") ? " armed" : ""), onclick: clearDone }, armed("clear") ? "הקישו שוב כדי לנקות " + done.length : "ניקוי הפריטים שנקנו"))));
+  }
+  return out;
+}
+
+function freeBox(oc) {
+  return h("div", { class: "free" },
+    h("p", { text: "משהו שלא בקטלוג? כתבו אותו כאן והוא ייכנס ל" + oc.name + "." }),
+    h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); const v = draft("free-input").trim(); if (!v) return; S.drafts["free-input"] = ""; openFree(v); } },
+      h("input", { id: "free-input", placeholder: "למשל: נרות יום הולדת", dir: "auto", value: draft("free-input"), autocomplete: "off", "aria-label": "פריט חופשי", oninput: (e) => (S.drafts["free-input"] = e.target.value) }),
+      h("button", { class: "btn small primary", type: "submit" }, "הוספה")));
+}
+function addView() {
+  const cats = S.catalog.categories, oc = openCat();
+  if (!cats.length) return [h("div", { class: "empty" },
+    h("h2", { text: "הקטלוג ריק" }),
+    h("p", { text: "הוסיפו קודם קטגוריות ופריטים. רק פריטים מהקטלוג נכנסים לרשימה." }),
+    h("button", { class: "btn primary", onclick: () => go("catalog") }, "לקטלוג"))];
+  const q = S.q.trim().toLowerCase();
+  const out = [
+    h("input", { class: "search", id: "search", type: "search", placeholder: "חיפוש פריט", value: S.q, autocomplete: "off", "aria-label": "חיפוש פריט", oninput: (e) => { S.q = e.target.value; render(); } }),
+  ];
+  if (!q) out.push(h("div", { class: "chips", role: "group", "aria-label": "קטגוריה" },
+    [{ id: "all", name: "הכול" }, ...cats.filter(c => c.items.length || c.open)].map(c => h("button", { class: "chip", "aria-pressed": String(S.filter === c.id), onclick: () => { S.filter = c.id; render(); } }, c.name))));
+  let shown = 0;
+  for (const c of cats) {
+    if (!q && S.filter !== "all" && S.filter !== c.id) continue;
+    if (c.open) { if (!q) out.push(h("section", { class: "group" }, h("h2", { text: c.name }), freeBox(c))); continue; }
+    const items = c.items.filter(i => !q || i.name.toLowerCase().includes(q));
+    if (!items.length) continue;
+    shown += items.length;
+    out.push(h("section", { class: "group" }, h("h2", { text: c.name }), h("div", { class: "tiles" }, items.map(i => {
+      const on = S.list[i.id];
+      return h("button", { class: "tile" + (on ? " on" : ""), onclick: () => openSheet(i.id) },
+        img(i.photo),
+        h("span", { class: "body" },
+          h("span", { class: "name", dir: "auto", text: i.name }),
+          h("span", { class: "foot" }, h("span", { text: on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
+    }))));
+  }
+  if (q && !shown) out.push(h("div", { class: "empty" }, h("h2", { text: "לא נמצא" }),
+    h("p", { text: "אין בקטלוג פריט בשם “" + S.q.trim() + "”." }),
+    oc ? h("button", { class: "btn primary", onclick: () => { const v = S.q.trim(); S.q = ""; openFree(v); } }, "הוספה ל" + oc.name) : null));
+  return out;
+}
+
+function unitSelect(id, value, onchange, label) {
+  return h("select", { class: "unit", id, "aria-label": label, onchange }, Object.entries(UNITS).map(([k, u]) => { const o = h("option", { value: k, text: u.label }); if (k === value) o.selected = true; return o; }));
+}
+function draft(id) { return S.drafts[id] || ""; }
+function photoPicker(key, label, onfile, cls) {
+  if (!Store.assets) return null;
+  const busy = S.uploading === key;
+  return h("label", { class: cls + (busy ? " busy" : ""), "aria-label": label, title: label },
+    busy ? h("span", { text: "מעלה…" }) : h("span", { html: CAM_SVG, style: "display:inline-grid" }),
+    cls.split(" ").includes("btn") && !busy ? h("span", { text: label }) : null,
+    h("input", { type: "file", accept: "image/*", class: "vh", disabled: busy, onchange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) runUpload(key, f, onfile); } }));
+}
+async function runUpload(key, file, onfile) {
+  S.uploading = key; render(); renderSheet();
+  try { const id = await Store.upload(file); onfile(id); toast("התמונה נשמרה"); }
+  catch (e) { toast(e && e.code === "too_large" ? "התמונה גדולה מדי." : e && e.code === "not_granted" ? "אין לך הרשאה להעלות תמונות. בקשו הרשאת עריכה." : "העלאת התמונה נכשלה. נסו שוב."); }
+  finally { S.uploading = null; render(); renderSheet(); }
+}
+function catalogView() {
+  const cats = S.catalog.categories;
+  const out = [h("p", { class: "intro", text: "זו הרשימה הסגורה של הפריטים שלכם. לכל פריט יש יחידת מידה קבועה, ואפשר לשנות אותה כשמוסיפים לרשימה." + (Store.assets ? " הקישו על המצלמה כדי להוסיף תמונה לפריט." : "") })];
+  cats.forEach((c, idx) => {
+    const delKey = "cat:" + c.id;
+    out.push(h("div", { class: "cat-card" },
+      h("div", { class: "cat-head" },
+        h("input", { id: "cat-name-" + c.id, value: c.name, dir: "auto", "aria-label": "שם הקטגוריה", onchange: (e) => editCat(cat => { const x = cat.categories.find(k => k.id === c.id); x.name = e.target.value.trim() || x.name; }) }),
+        h("button", { class: "icon-btn", "aria-label": "הזזת " + c.name + " למעלה", disabled: idx === 0, onclick: () => moveCat(idx, -1) }, "↑"),
+        h("button", { class: "icon-btn", "aria-label": "הזזת " + c.name + " למטה", disabled: idx === cats.length - 1, onclick: () => moveCat(idx, 1) }, "↓"),
+        c.open ? null : h("button", { class: "icon-btn" + (armed(delKey) ? " armed" : ""), "aria-label": "מחיקת הקטגוריה " + c.name, onclick: () => armed(delKey) ? editCat(cat => { cat.categories = cat.categories.filter(k => k.id !== c.id); }) : arm(delKey) }, armed(delKey) ? "למחוק " + c.items.length + " פריטים?" : "✕")),
+      c.open ? h("p", { class: "open-note", text: "קטגוריה פתוחה: אין בה פריטים קבועים. בלשונית ההוספה כותבים בה כל דבר שעולה." }) : [
+        c.items.length ? h("ul", { class: "cat-items" }, c.items.map(i => {
+          const k = "item:" + i.id;
+          return h("li", {},
+            img(i.photo, "thumb"),
+            h("span", { class: "name", dir: "auto", text: i.name }),
+            photoPicker("cat-photo-" + i.id, (i.photo ? "החלפת תמונה ל" : "הוספת תמונה ל") + i.name, (id) => editCat(cat => { findIn(cat, i.id).photo = id; }), "icon-btn"),
+            unitSelect("unit-" + i.id, i.unit, (e) => editCat(cat => { findIn(cat, i.id).unit = e.target.value; }), "יחידת מידה ל" + i.name),
+            h("button", { class: "icon-btn" + (armed(k) ? " armed" : ""), "aria-label": "מחיקת " + i.name, onclick: () => armed(k) ? editCat(cat => { const x = cat.categories.find(z => z.id === c.id); x.items = x.items.filter(z => z.id !== i.id); }) : arm(k) }, armed(k) ? "למחוק" : "✕"));
+        })) : null,
+        h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addCatalogItem(c.id); } },
+          h("input", { id: "new-item-" + c.id, placeholder: "פריט חדש", dir: "auto", value: draft("new-item-" + c.id), autocomplete: "off", "aria-label": "פריט חדש ב" + c.name, oninput: (e) => (S.drafts[e.target.id] = e.target.value) }),
+          unitSelect("new-unit-" + c.id, S.drafts["new-unit-" + c.id] || "pcs", (e) => (S.drafts[e.target.id] = e.target.value), "יחידת מידה לפריט החדש"),
+          h("button", { class: "btn small primary", type: "submit" }, "הוספה"))]));
+  });
+  out.push(h("div", { class: "cat-card" },
+    h("span", { class: "label", text: "קטגוריה חדשה" }),
+    h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addCategory(); } },
+      h("input", { id: "new-cat", placeholder: "למשל: קפואים", dir: "auto", value: draft("new-cat"), autocomplete: "off", "aria-label": "שם קטגוריה חדשה", oninput: (e) => (S.drafts["new-cat"] = e.target.value) }),
+      h("button", { class: "btn small primary", type: "submit" }, "הוספת קטגוריה"))));
+  return out;
+}
+
+/* ---------- actions ---------- */
+function go(v) { S.view = v; S.confirm = null; render(); window.scrollTo(0, 0); }
+function clean(e) { const { id, ...rest } = e; return rest; }
+function toggle(e) { Store.setItem(e.id, { ...clean(e), done: !e.done }).catch(() => {}); }
+function clearDone() {
+  if (!armed("clear")) return arm("clear");
+  S.confirm = null;
+  const ids = Object.entries(S.list).filter(([, v]) => v.done).map(([id]) => id);
+  ids.forEach(id => Store.removeItem(id).catch(() => {}));
+  toast(ids.length === 1 ? "פריט אחד נוקה" : ids.length + " פריטים נוקו");
+}
+function editCat(fn) { const cat = structuredClone(S.catalog); fn(cat); S.confirm = null; Store.saveCatalog(cat).catch(() => {}); }
+function findIn(cat, id) { for (const c of cat.categories) for (const i of c.items) if (i.id === id) return i; }
+function moveCat(idx, d) { editCat(cat => { const a = cat.categories; [a[idx], a[idx + d]] = [a[idx + d], a[idx]]; }); }
+function addCatalogItem(catId) {
+  const name = draft("new-item-" + catId).trim();
+  if (!name) return;
+  const unit = S.drafts["new-unit-" + catId] || "pcs";
+  if (S.catalog.categories.some(c => c.items.some(i => i.name === name))) return toast(name + " כבר נמצא בקטלוג");
+  S.drafts["new-item-" + catId] = "";
+  editCat(cat => { cat.categories.find(c => c.id === catId).items.push({ id: uid("i_"), name, unit }); });
+}
+function addCategory() {
+  const name = draft("new-cat").trim();
+  if (!name) return;
+  S.drafts["new-cat"] = "";
+  editCat(cat => { const o = cat.categories.findIndex(c => c.open); const n = { id: uid("c_"), name, items: [] }; if (o >= 0) cat.categories.splice(o, 0, n); else cat.categories.push(n); });
+}
+
+/* ---------- amount sheet ---------- */
+function openSheet(id) {
+  const found = findItem(id), on = S.list[id];
+  if (!found && !on) return;
+  const unit = on ? on.unit : found.item.unit;
+  S.sheet = {
+    id, name: found ? found.item.name : on.name, free: !found,
+    cat: found ? found.cat.id : on.cat, catName: found ? found.cat.name : (on.catName || "אחר"),
+    unit, qty: on ? +on.qty : unitOf(unit).presets[0], note: on ? (on.note || "") : "", onList: !!on,
+    photo: on ? validPhoto(on.photo) : null,
+  };
+  S.confirm = null; renderSheet(true);
+}
+function openFree(name) {
+  const oc = openCat();
+  const existing = Object.entries(S.list).find(([, v]) => v.name === name && !findItem(v.itemId));
+  if (existing) return openSheet(existing[0]);
+  S.sheet = { id: uid("f_"), name, free: true, cat: oc ? oc.id : "other", catName: oc ? oc.name : "אחר", unit: "pcs", qty: 1, note: "", onList: false, photo: null };
+  S.confirm = null; render(); renderSheet(true);
+}
+function closeSheet() { S.sheet = null; renderSheet(); }
+function setUnit(u) {
+  const s = S.sheet, from = s.unit;
+  if (from === "kg" && u === "g") s.qty = Math.max(50, Math.round(s.qty * 1000 / 50) * 50);
+  else if (from === "g" && u === "kg") s.qty = Math.max(0.25, Math.round(s.qty / 1000 / 0.25) * 0.25);
+  else if (from !== u) s.qty = UNITS[u].presets[0];
+  s.unit = u; renderSheet();
+}
+function bump(d) { const s = S.sheet, u = unitOf(s.unit); s.qty = Math.max(u.min, +(s.qty + d * u.step).toFixed(2)); renderSheet(); }
+function sheetPhoto(id) {
+  const s = S.sheet; if (!s) return;
+  if (!s.free) { editCat(cat => { const i = findIn(cat, s.id); if (i) i.photo = id; }); return; }
+  s.photo = id;
+  const prev = S.list[s.id];
+  if (prev) Store.setItem(s.id, { ...prev, photo: id }).catch(() => {});
+  renderSheet();
+}
+function saveSheet() {
+  const s = S.sheet, prev = S.list[s.id];
+  const data = { itemId: s.id, name: s.name, cat: s.cat, catName: s.catName, qty: s.qty, unit: s.unit, note: s.note.trim(), done: prev ? !!prev.done : false, by: prev ? (prev.by || null) : (S.myId || null), at: prev ? (prev.at || Date.now()) : Date.now() };
+  if (s.free && s.photo) data.photo = s.photo;
+  Store.setItem(s.id, data).then(() => {}, () => {});
+  toast((prev ? "עודכן: " : "נוסף: ") + s.name + ", " + fmt(s.qty, s.unit));
+  closeSheet();
+}
+function removeFromSheet() {
+  const s = S.sheet;
+  if (!armed("sheet-remove")) { S.confirm = "sheet-remove"; renderSheet(); return; }
+  Store.removeItem(s.id).catch(() => {}); toast("הוסר: " + s.name); S.confirm = null; closeSheet();
+}
+function renderSheet(focus) {
+  const root = $("#sheet-root"), s = S.sheet;
+  if (!s) { root.replaceChildren(); return; }
+  const u = unitOf(s.unit);
+  const photo = s.free ? s.photo : (findItem(s.id) || { item: {} }).item.photo;
+  const picker = photoPicker("sheet-photo", photo ? "החלפת תמונה" : "הוספת תמונה", sheetPhoto, "btn small");
+  root.replaceChildren(
+    h("div", { class: "backdrop", onclick: closeSheet }),
+    h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "כמות של " + s.name }, h("div", { class: "wrap" },
+      h("div", { class: "sheet-head" },
+        h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (s.onList ? " · ברשימה" : "") })),
+        h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה", onclick: closeSheet }, "✕")),
+      (photo || picker) ? h("div", { class: "photo" }, img(photo), h("div", { class: "acts" }, picker,
+        photo && Store.assets ? h("button", { class: "btn small", onclick: () => sheetPhoto(null) }, "הסרת התמונה") : null)) : null,
+      h("div", { class: "scale" },
+        h("button", { "aria-label": "פחות", onclick: () => bump(-1), disabled: s.qty <= u.min }, "−"),
+        h("div", { class: "readout", "aria-live": "polite" }, h("b", { text: num(s.qty) }), h("small", { text: u.label })),
+        h("button", { "aria-label": "יותר", onclick: () => bump(1) }, "+")),
+      h("div", {}, h("span", { class: "label", text: "כמויות מהירות" }), h("div", { class: "chips wrapping" }, u.presets.map(p => h("button", { class: "chip", "aria-pressed": String(+s.qty === p), onclick: () => { s.qty = p; renderSheet(); } }, fmt(p, s.unit))))),
+      h("div", {}, h("span", { class: "label", text: "יחידת מידה" }), h("div", { class: "chips wrapping" }, Object.entries(UNITS).map(([k, x]) => h("button", { class: "chip", "aria-pressed": String(s.unit === k), onclick: () => setUnit(k) }, x.label)))),
+      h("div", {}, h("label", { class: "label", for: "sheet-note", text: "הערה (לא חובה)" }),
+        h("input", { class: "note-in", id: "sheet-note", dir: "auto", placeholder: "למשל: בשלים, אורגני", value: s.note, autocomplete: "off", oninput: (e) => (s.note = e.target.value), onkeydown: (e) => { if (e.key === "Enter") saveSheet(); } })),
+      h("div", { class: "sheet-actions" },
+        s.onList ? h("button", { class: "btn danger" + (armed("sheet-remove") ? " armed" : ""), onclick: removeFromSheet }, armed("sheet-remove") ? "הקישו שוב להסרה" : "הסרה") : null,
+        h("button", { class: "btn primary", onclick: saveSheet }, s.onList ? "שמירה · " + fmt(s.qty, s.unit) : "הוספה לרשימה · " + fmt(s.qty, s.unit))))));
+  if (focus) { const c = document.getElementById("sheet-close"); if (c) c.focus({ preventScroll: true }); }
+}
+
+/* ---------- boot ---------- */
+document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) closeSheet(); });
+renderChrome();
+Store.init();
+</script>
