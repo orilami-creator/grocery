@@ -117,6 +117,10 @@ ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); b
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; text-align: start; display: grid; align-content: space-between; min-width: 0; overflow: hidden; }
 .tile img { width: 100%; aspect-ratio: 4 / 3; max-width: 100%; object-fit: cover; display: block; background: var(--sunk); }
+/* Built-in cut-out photos: whole item on a soft spotlight, no crop. */
+img.cut { object-fit: contain; background: radial-gradient(closest-side, rgba(255,255,255,.07), transparent); }
+.tile img.cut { padding: 10px 10px 0; }
+.thumb.cut, .photo img.cut { padding: 2px; }
 .tile .body { padding: 10px 12px 12px; display: grid; gap: 6px; }
 .tile .name { font-weight: 500; overflow-wrap: anywhere; }
 .tile .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
@@ -158,7 +162,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .photo .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .scale { display: grid; grid-template-columns: 56px 1fr 56px; gap: 10px; align-items: stretch; }
 .scale button { border: 1px solid var(--line); background: var(--bg); border-radius: 14px; font-size: 1.6rem; font-weight: 500; }
-.readout { background: var(--ink); color: var(--tag); border-radius: 14px; padding: 12px; text-align: center; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+.readout { background: var(--bg); border: 1px solid var(--accent); color: var(--accent); border-radius: 14px; padding: 12px; text-align: center; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
 .readout b { font-size: 2.3rem; font-weight: 600; }
 .readout small { font-size: 1.05rem; margin-inline-start: 6px; opacity: .85; }
 .label { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
@@ -241,7 +245,10 @@ const unitOf = (u) => UNITS[u] || UNITS.pcs;
 const num = (q) => String(Number((+q).toFixed(2)));
 const fmt = (q, u) => num(q) + " " + unitOf(u).label;
 const validPhoto = (p) => typeof p === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(p) ? p : null;
+const validPic = (p) => typeof p === "string" && /^img\/[A-Za-z0-9_-]+\.(webp|png|jpg)$/.test(p) ? p : null;
 function img(id, cls) {
+  const pic = validPic(id);
+  if (pic) return h("img", { class: ((cls || "") + " cut").trim(), src: pic, alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
   const p = validPhoto(id); if (!p) return null;
   const el = h("img", { class: cls, alt: "", onerror: (e) => { e.target.style.visibility = "hidden"; } });
   if (Store.assets && Store.assets.local) {
@@ -266,7 +273,7 @@ function normalizeCatalog(d) {
     const sections = (Array.isArray(c.sections) ? c.sections : []).map(String).filter(Boolean);
     return {
       id: String(c.id), name: String(c.name || "ללא שם"), open: !!c.open, sections, ...(c.since ? { since: +c.since } : {}),
-      items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", sec: sections.includes(i.sec) ? i.sec : null, photo: validPhoto(i.photo), ...(i.since ? { since: +i.since } : {}) })),
+      items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", sec: sections.includes(i.sec) ? i.sec : null, photo: validPhoto(i.photo), img: validPic(i.img), ...(i.since ? { since: +i.since } : {}) })),
     };
   }) };
 }
@@ -292,7 +299,11 @@ function mergeCatalog(mine, file) {
     if (newSections) c.sections = fc.sections.slice();
     fc.items.forEach((fi, n) => {
       const mineItem = findIn(out, fi.id);
-      if (mineItem) { if (fi.sec && !mineItem.sec && c.sections.includes(fi.sec)) mineItem.sec = fi.sec; return; }
+      if (mineItem) {
+        if (fi.sec && !mineItem.sec && c.sections.includes(fi.sec)) mineItem.sec = fi.sec;
+        if (fi.img && !mineItem.img) mineItem.img = fi.img;
+        return;
+      }
       if ((fi.since || 0) <= (mine.version || 0) || have.has(fi.id)) return;
       // Place the new item after the item it follows in catalog.json.
       const prev = fc.items.slice(0, n).reverse().find(p => c.items.some(x => x.id === p.id));
@@ -314,7 +325,7 @@ function findItem(id) {
   return null;
 }
 const openCat = () => S.catalog.categories.find(c => c.open);
-function photoFor(id, entry) { const f = findItem(id); return (f && f.item.photo) || (entry && validPhoto(entry.photo)) || null; }
+function photoFor(id, entry) { const f = findItem(id); return (f && (f.item.photo || f.item.img)) || (entry && validPhoto(entry.photo)) || null; }
 
 /* Resize a picked photo to a small JPEG before uploading. */
 function shrink(file, max = 900) {
@@ -557,7 +568,7 @@ function addView() {
     const tile = (i) => {
       const on = S.list[i.id];
       return h("button", { class: "tile" + (on ? " on" : ""), onclick: () => openSheet(i.id) },
-        img(i.photo),
+        img(i.photo || i.img),
         h("span", { class: "body" },
           h("span", { class: "name", dir: "auto", text: i.name }),
           h("span", { class: "foot" }, h("span", { text: on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
@@ -605,9 +616,9 @@ function catalogView() {
         c.items.length ? h("ul", { class: "cat-items" }, bySection(c, c.items).map(p => [p.name ? h("li", { class: "sec", text: p.name }) : null, ...p.items.map(i => {
           const k = "item:" + i.id;
           return h("li", {},
-            img(i.photo, "thumb"),
+            img(i.photo || i.img, "thumb"),
             h("span", { class: "name", dir: "auto", text: i.name }),
-            photoPicker("cat-photo-" + i.id, (i.photo ? "החלפת תמונה ל" : "הוספת תמונה ל") + i.name, (id) => editCat(cat => { findIn(cat, i.id).photo = id; }), "icon-btn"),
+            photoPicker("cat-photo-" + i.id, (i.photo || i.img ? "החלפת תמונה ל" : "הוספת תמונה ל") + i.name, (id) => editCat(cat => { findIn(cat, i.id).photo = id; }), "icon-btn"),
             unitSelect("unit-" + i.id, i.unit, (e) => editCat(cat => { findIn(cat, i.id).unit = e.target.value; }), "יחידת מידה ל" + i.name),
             h("button", { class: "icon-btn" + (armed(k) ? " armed" : ""), "aria-label": "מחיקת " + i.name, onclick: () => armed(k) ? editCat(cat => { const x = cat.categories.find(z => z.id === c.id); x.items = x.items.filter(z => z.id !== i.id); }) : arm(k) }, armed(k) ? "למחוק" : "✕"));
         })])) : null,
@@ -717,15 +728,16 @@ function renderSheet(focus) {
   const root = $("#sheet-root"), s = S.sheet;
   if (!s) { root.replaceChildren(); return; }
   const u = unitOf(s.unit);
-  const photo = s.free ? s.photo : (findItem(s.id) || { item: {} }).item.photo;
-  const picker = photoPicker("sheet-photo", photo ? "החלפת תמונה" : "הוספת תמונה", sheetPhoto, "btn small");
+  const it = s.free ? {} : (findItem(s.id) || { item: {} }).item;
+  const photo = s.free ? s.photo : it.photo, shown = photo || it.img;
+  const picker = photoPicker("sheet-photo", shown ? "החלפת תמונה" : "הוספת תמונה", sheetPhoto, "btn small");
   root.replaceChildren(
     h("div", { class: "backdrop", onclick: closeSheet }),
     h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "כמות של " + s.name }, h("div", { class: "wrap" },
       h("div", { class: "sheet-head" },
         h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (s.onList ? " · ברשימה" : "") })),
         h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה", onclick: closeSheet }, "✕")),
-      (photo || picker) ? h("div", { class: "photo" }, img(photo), h("div", { class: "acts" }, picker,
+      (shown || picker) ? h("div", { class: "photo" }, img(shown), h("div", { class: "acts" }, picker,
         photo && Store.assets ? h("button", { class: "btn small", onclick: () => sheetPhoto(null) }, "הסרת התמונה") : null)) : null,
       h("div", { class: "scale" },
         h("button", { "aria-label": "פחות", onclick: () => bump(-1), disabled: s.qty <= u.min }, "−"),
