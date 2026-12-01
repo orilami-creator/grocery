@@ -14,6 +14,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 - Tabs: **רשימה** (the shopping list), **הוספה** (pick from the catalog), **קטלוג** (edit categories and items).
 - Amounts with − / + buttons, quick amounts, and units: ק״ג, גרם, יח׳, מארז, ליטר, בקבוק.
 - An optional note on each item.
+- A photo on any item, taken with the camera or picked from the photo library.
 - **אחר** is an open category: type any item that isn't in the catalog.
 - Checked items move to "בעגלה" and can be cleared together.
 - Light and dark mode.
@@ -31,9 +32,9 @@ Then go to http://localhost:8000. On an iPhone, open the site in Safari, then Sh
 ## Current limits
 
 - **No sync yet.** Outside claude.ai the list and catalog are saved in the browser of each device (`localStorage`), so the two phones don't share a list.
-- **No photos yet.** Photo upload only works in the claude.ai version, which has its own file storage.
+- **Photos stay on the phone that took them.** Tap the camera next to an item (in קטלוג, or in an item's sheet) to add a photo. Photos are shrunk and saved in the browser (IndexedDB), so they don't reach the other phone yet.
 
-Both need a small backend. The next step is to connect a hosted database (Firebase or Supabase) with sign-in for the two of us. The `Store` object in `index.html` is the only part that talks to storage, so that's the only part that needs to change.
+Sharing the list and the photos between phones needs a small backend. The next step is to connect a hosted database (Firebase or Supabase) with sign-in for the two of us. The `Store` object in `index.html` is the only part that talks to storage, so that's the only part that needs to change.
 
 ## Data shape
 

@@ -122,7 +122,9 @@ ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); b
 
 /* Catalog view */
 .intro { color: var(--muted); font-size: .9rem; margin: 0; }
-.cat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.cat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.cat-items { grid-template-columns: minmax(0, 1fr); }
+.cat-head input, form.inline input { width: 0; }
 .cat-head { display: flex; gap: 6px; align-items: center; }
 .cat-head input { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 600; font-size: 1.1rem; border: 1px solid transparent; background: transparent; padding: 6px 8px; border-radius: 8px; }
 .cat-head input:hover, .cat-head input:focus { border-color: var(--line); background: var(--bg); }
@@ -236,7 +238,13 @@ const fmt = (q, u) => num(q) + " " + unitOf(u).label;
 const validPhoto = (p) => typeof p === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(p) ? p : null;
 function img(id, cls) {
   const p = validPhoto(id); if (!p) return null;
-  return h("img", { class: cls, src: "/_blob/" + p, alt: "", loading: "lazy", onerror: (e) => { e.target.style.visibility = "hidden"; } });
+  const el = h("img", { class: cls, alt: "", onerror: (e) => { e.target.style.visibility = "hidden"; } });
+  if (Store.assets && Store.assets.local) {
+    const u = LocalPhotos.urls[p];
+    if (u) el.src = u;
+    else LocalPhotos.url(p).then(u => { if (u) el.src = u; else el.style.visibility = "hidden"; });
+  } else el.src = "/_blob/" + p;
+  return el;
 }
 let toastTimer;
 function toast(msg) {
@@ -275,6 +283,37 @@ function shrink(file, max = 900) {
   });
 }
 
+/* ---------- photos kept on this device (IndexedDB), used outside claude.ai ---------- */
+const LocalPhotos = {
+  local: true, urls: {}, dbp: null,
+  open() {
+    if (!this.dbp) this.dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("basket-photos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("photos");
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this.dbp;
+  },
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction("photos", mode); const r = fn(t.objectStore("photos"));
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  async upload(blob) {
+    const id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    await this.run("readwrite", st => st.put(blob, id));
+    this.urls[id] = URL.createObjectURL(blob);
+    return { id };
+  },
+  async url(id) {
+    if (this.urls[id]) return this.urls[id];
+    try { const b = await this.run("readonly", st => st.get(id)); if (b) return (this.urls[id] = URL.createObjectURL(b)); } catch (e) {}
+    return null;
+  },
+};
+
 /* ---------- store: shared db, or this device as a fallback ---------- */
 const Store = {
   db: null, user: null, assets: null, chains: {},
@@ -283,7 +322,7 @@ const Store = {
     const c = window.claude;
     if (c && typeof c.use === "function") {
       try { [db, user] = await Promise.all([c.use("db"), c.use("user")]); } catch (e) {}
-      c.use("assets").then(a => { this.assets = a; render(); renderSheet(); }, () => {});
+      c.use("assets").then(a => { if (S.mode !== "local") { this.assets = a; render(); renderSheet(); } }, () => {});
     }
     this.user = user;
     if (db) {
@@ -291,7 +330,10 @@ const Store = {
       try { S.myId = user ? await user.id() : null; } catch (e) {}
       this.subscribe();
     } else {
-      S.mode = "local"; await this.loadLocal();
+      S.mode = "local";
+      // No shared storage here: keep photos on this device.
+      if (window.indexedDB) this.assets = LocalPhotos;
+      await this.loadLocal();
     }
     render();
   },
