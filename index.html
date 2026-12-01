@@ -127,6 +127,14 @@ ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); b
 
 /* Catalog view */
 .intro { color: var(--muted); font-size: .9rem; margin: 0; }
+.signin { display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; }
+.signin h2 { margin: 0; font-family: var(--f-display); font-size: 1.3rem; font-weight: 600; color: var(--accent); }
+.signin label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.signin input { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; color: var(--ink); width: 100%; }
+.signin .err { color: var(--danger); margin: 0; font-size: .9rem; }
+.btn.link { background: none; border: 0; color: var(--accent); padding: 6px; font-weight: 500; }
+.account { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.account span { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
 .cat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .cat-items { grid-template-columns: minmax(0, 1fr); }
 .cat-head input, form.inline input { width: 0; }
@@ -158,7 +166,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .photo .acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .scale { display: grid; grid-template-columns: 56px 1fr 56px; gap: 10px; align-items: stretch; }
 .scale button { border: 1px solid var(--line); background: var(--bg); border-radius: 14px; font-size: 1.6rem; font-weight: 500; }
-.readout { background: var(--ink); color: var(--tag); border-radius: 14px; padding: 12px; text-align: center; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+.readout { background: var(--bg); border: 1px solid var(--accent); color: var(--accent); border-radius: 14px; padding: 12px; text-align: center; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
 .readout b { font-size: 2.3rem; font-weight: 600; }
 .readout small { font-size: 1.05rem; margin-inline-start: 6px; opacity: .85; }
 .label { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
@@ -195,6 +203,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 <div class="toast" id="toast" hidden></div>
 </div>
 
+<script src="firebase-config.js"></script>
 <script>
 document.documentElement.setAttribute("dir", "rtl");
 document.documentElement.setAttribute("lang", "he");
@@ -214,7 +223,8 @@ const S = {
   mode: "loading", catLoaded: false, listLoaded: false, stale: false, error: null,
   catalog: { categories: [] }, list: {},
   view: "list", filter: "all", q: "", sheet: null, confirm: null, drafts: {}, uploading: null,
-  myId: null, names: {},
+  myId: null, names: {}, me: null, notice: null,
+  signup: false, authErr: null, authBusy: false, pendingName: "",
 };
 
 /* ---------- helpers ---------- */
@@ -244,10 +254,11 @@ const validPhoto = (p) => typeof p === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(
 function img(id, cls) {
   const p = validPhoto(id); if (!p) return null;
   const el = h("img", { class: cls, alt: "", onerror: (e) => { e.target.style.visibility = "hidden"; } });
-  if (Store.assets && Store.assets.local) {
-    const u = LocalPhotos.urls[p];
+  const A = Store.assets;
+  if (A && typeof A.url === "function") {
+    const u = A.urls[p];
     if (u) el.src = u;
-    else LocalPhotos.url(p).then(u => { if (u) el.src = u; else el.style.visibility = "hidden"; });
+    else A.url(p).then(u => { if (u) el.src = u; else el.style.visibility = "hidden"; });
   } else el.src = "/_blob/" + p;
   return el;
 }
@@ -362,12 +373,51 @@ const LocalPhotos = {
   },
 };
 
+/* ---------- photos in the shared database (Firestore), one small JPEG per document ---------- */
+const CloudPhotos = {
+  urls: {}, fs: null,
+  async upload(blob) {
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+    if (data.length > 900000) throw { code: "too_large" };
+    const id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    await this.fs.doc("photos/" + id).set({ data, at: Date.now() });
+    this.urls[id] = data;
+    return { id };
+  },
+  async url(id) {
+    if (this.urls[id]) return this.urls[id];
+    try {
+      const s = await this.fs.doc("photos/" + id).get();
+      const d = s.exists ? s.data().data : null;
+      if (typeof d === "string" && d.startsWith("data:image/")) return (this.urls[id] = d);
+    } catch (e) {}
+    return null;
+  },
+};
+
+const FB_VERSION = "10.14.1";
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = () => rej(new Error("load " + src)); document.head.append(el); });
+}
+function readLocal() { try { return JSON.parse(localStorage.getItem("basket") || "null"); } catch (e) { return null; } }
+async function fetchCatalogFile() {
+  try { const r = await fetch("catalog.json", { cache: "no-cache" }); if (r.ok) return normalizeCatalog(await r.json()); } catch (e) {}
+  return null;
+}
+/* Photos saved on one phone can't travel to the shared list; drop their references. */
+function withoutLocalPhotos(cat) {
+  const out = structuredClone(cat); delete out.removed;
+  out.categories.forEach(c => c.items.forEach(i => { i.photo = null; }));
+  return out;
+}
+
 /* ---------- store: shared db, or this device as a fallback ---------- */
 const Store = {
-  db: null, user: null, assets: null, chains: {},
+  db: null, user: null, assets: null, chains: {}, unsubs: [], fb: false,
   async init() {
-    let db = null, user = null;
     const c = window.claude;
+    if (window.FIREBASE_CONFIG && !(c && typeof c.use === "function")) return this.initFirebase();
+    let db = null, user = null;
     if (c && typeof c.use === "function") {
       try { [db, user] = await Promise.all([c.use("db"), c.use("user")]); } catch (e) {}
       c.use("assets").then(a => { if (S.mode !== "local") { this.assets = a; render(); renderSheet(); } }, () => {});
@@ -385,20 +435,82 @@ const Store = {
     }
     render();
   },
+  async initFirebase() {
+    try {
+      for (const m of ["app", "auth", "firestore"]) await loadScript("https://www.gstatic.com/firebasejs/" + FB_VERSION + "/firebase-" + m + "-compat.js");
+      firebase.initializeApp(window.FIREBASE_CONFIG);
+    } catch (e) {
+      S.mode = "local"; S.notice = "לא הצלחנו להגיע לרשימה המשותפת, אז כרגע הרשימה נשמרת רק בטלפון הזה. נסו לרענן כשיש אינטרנט.";
+      if (window.indexedDB) this.assets = LocalPhotos;
+      await this.loadLocal(); render(); return;
+    }
+    const fs = firebase.firestore();
+    try { fs.settings({ ignoreUndefinedProperties: true }); } catch (e) {}
+    try { await fs.enablePersistence({ synchronizeTabs: true }); } catch (e) {} // offline copy; fine if unavailable
+    this.fb = true; this.fs = fs; CloudPhotos.fs = fs;
+    this.auth = firebase.auth();
+    this.auth.onAuthStateChanged((u) => this.onUser(u));
+  },
+  onUser(u) {
+    this.unsubscribe();
+    S.catLoaded = S.listLoaded = false; S.error = null; S.stale = false;
+    if (!u) { S.mode = "signin"; S.myId = null; S.me = null; this.db = null; this.assets = null; render(); return; }
+    S.mode = "db"; S.myId = u.uid; S.me = u.email; this.db = this.fs; this.assets = CloudPhotos;
+    const name = (S.pendingName || "").trim(); S.pendingName = "";
+    if (name) this.fs.doc("people/" + u.uid).set({ name }).catch(() => {});
+    this.catalogChecked = this.listChecked = false;
+    this.subscribe(); render();
+  },
+  unsubscribe() { this.unsubs.forEach(f => { try { f(); } catch (e) {} }); this.unsubs = []; clearTimeout(this.staleTimer); },
+  /* Once per session, after the server answers: start the shared catalog, or bring catalog.json updates into it. */
+  async syncCatalog(s) {
+    if (this.catalogChecked) return; this.catalogChecked = true;
+    const file = await fetchCatalogFile();
+    if (!s.exists) {
+      // The first phone to connect starts the shared catalog from its own saved one (or the starter catalog).
+      const raw = readLocal(); let base = file;
+      if (raw && raw.catalog) { base = normalizeCatalog(raw.catalog); const m = file && mergeCatalog(base, file); if (m) base = m; }
+      if (base) this.saveCatalog(withoutLocalPhotos(base)).catch(() => {});
+      return;
+    }
+    const merged = file && mergeCatalog(normalizeCatalog(s.data()), file);
+    if (merged) this.saveCatalog(merged).catch(() => {}); // keeps the shared photos
+  },
+  /* Once: if the shared list is empty, bring in what this phone had on its own list. */
+  migrateList(shared) {
+    if (this.listChecked) return; this.listChecked = true;
+    let moved = false; try { moved = localStorage.getItem("basket-moved") === "1"; } catch (e) {}
+    const raw = readLocal();
+    if (moved || Object.keys(shared).length || !raw || !raw.list) return;
+    Object.entries(raw.list).forEach(([id, v]) => { if (v && typeof v === "object") this.setItem(id, { ...v, photo: null, by: v.by || S.myId }).catch(() => {}); });
+    try { localStorage.setItem("basket-moved", "1"); } catch (e) {}
+  },
   subscribe() {
     let confirmedCat = false, confirmedList = false;
-    const timer = setTimeout(() => { if (!(confirmedCat && confirmedList)) { S.stale = true; render(); } }, 10000);
+    const timer = this.staleTimer = setTimeout(() => { if (!(confirmedCat && confirmedList)) { S.stale = true; render(); } }, 10000);
     const settle = () => { if (confirmedCat && confirmedList) { clearTimeout(timer); S.stale = false; } };
-    const fail = (e) => { clearTimeout(timer); S.error = e && e.code === "revoked" ? "ההרשאה שלך לרשימה השתנתה." : "החיבור לרשימה המשותפת נותק. רעננו את הדף כדי להתחבר מחדש."; render(); };
-    this.db.doc("catalog/main").onSnapshot((s) => {
+    const fail = (e) => {
+      clearTimeout(timer);
+      S.error = e && e.code === "revoked" ? "ההרשאה שלך לרשימה השתנתה."
+        : e && e.code === "permission-denied" ? "החשבון " + (S.me || "הזה") + " לא מורשה לרשימה. רק המיילים שהוגדרו ב-Firebase יכולים להיכנס."
+        : "החיבור לרשימה המשותפת נותק. רעננו את הדף כדי להתחבר מחדש.";
+      render();
+    };
+    const keep = (u) => { if (typeof u === "function") this.unsubs.push(u); };
+    const o = this.fb ? [{ includeMetadataChanges: true }] : [];
+    keep(this.db.doc("catalog/main").onSnapshot(...o, (s) => {
       S.catalog = s.exists ? normalizeCatalog(s.data()) : { categories: [] };
-      S.catLoaded = true; if (!s.metadata.fromCache) confirmedCat = true; settle(); render(); renderSheet();
-    }, fail);
-    this.db.collection("list").onSnapshot((s) => {
+      S.catLoaded = true; if (!s.metadata.fromCache) { confirmedCat = true; if (this.fb) this.syncCatalog(s); }
+      settle(); render(); renderSheet();
+    }, fail));
+    keep(this.db.collection("list").onSnapshot(...o, (s) => {
       const m = {}; s.docs.forEach(d => { m[d.id] = d.data(); });
-      S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) confirmedList = true; settle();
-      this.loadNames(); render();
-    }, fail);
+      S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) { confirmedList = true; if (this.fb) this.migrateList(m); }
+      settle(); this.loadNames(); render();
+    }, fail));
+    if (this.fb) keep(this.db.collection("people").onSnapshot((s) => {
+      s.docs.forEach(d => { const n = d.data().name; S.names[d.id] = typeof n === "string" ? n : ""; }); render();
+    }, () => {}));
   },
   async loadNames() {
     if (!this.user) return;
@@ -435,10 +547,8 @@ const Store = {
     return r.id;
   },
   async loadLocal() {
-    let raw = null;
-    try { raw = JSON.parse(localStorage.getItem("basket") || "null"); } catch (e) {}
-    let file = null;
-    try { const r = await fetch("catalog.json", { cache: "no-cache" }); if (r.ok) file = normalizeCatalog(await r.json()); } catch (e) {}
+    const raw = readLocal();
+    const file = await fetchCatalogFile();
     if (raw) {
       S.catalog = normalizeCatalog(raw.catalog); S.list = raw.list || {};
       const merged = file && mergeCatalog(S.catalog, file);
@@ -467,16 +577,18 @@ function renderChrome() {
   const sync = $("#sync"); const label = sync.querySelector("span");
   sync.className = "sync";
   if (S.mode === "loading") label.textContent = "מתחבר…";
+  else if (S.mode === "signin") { label.textContent = "לא מחובר"; sync.classList.add("warn"); }
   else if (S.mode === "local") { label.textContent = "במכשיר הזה בלבד"; sync.classList.add("warn"); }
   else if (S.error || S.stale) { label.textContent = "לא מחובר"; sync.classList.add("warn"); }
   else { label.textContent = "מסונכרן"; sync.classList.add("live"); }
 }
 function view() {
   const out = [];
-  if (S.mode === "local") out.push(h("div", { class: "banner" }, "בגרסה הזו הרשימה נשמרת רק במכשיר הזה. סנכרון בין הטלפונים יתווסף בשלב הבא."));
-  if (S.error) out.push(h("div", { class: "banner warn" }, S.error));
+  if (S.mode === "signin") return signinView();
+  if (S.mode === "local") out.push(h("div", { class: "banner" + (S.notice ? " warn" : "") }, S.notice || "בגרסה הזו הרשימה נשמרת רק במכשיר הזה. סנכרון בין הטלפונים יתווסף בשלב הבא."));
+  if (S.error) out.push(h("div", { class: "banner warn" }, S.error, Store.fb ? h("div", {}, h("button", { class: "btn small", style: "margin-top:8px", onclick: () => Store.auth.signOut() }, "כניסה עם חשבון אחר")) : null));
   else if (S.stale) out.push(h("div", { class: "banner warn" }, "אין עדיין חיבור לרשימה המשותפת. ייתכן שמה שמוצג לא מעודכן."));
-  if (!(S.catLoaded && S.listLoaded)) { out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
+  if (!(S.catLoaded && S.listLoaded)) { if (S.error) return out; out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
   if (S.view === "list") out.push(...listView());
   else if (S.view === "add") out.push(...addView());
   else out.push(...catalogView());
@@ -572,6 +684,51 @@ function addView() {
   return out;
 }
 
+function field(id, label, type, auto) {
+  return h("label", { for: id }, label,
+    h("input", { id, type, dir: type === "text" ? "auto" : "ltr", autocomplete: auto, value: draft(id), required: true, oninput: (e) => (S.drafts[id] = e.target.value) }));
+}
+function signinView() {
+  const up = S.signup;
+  return [h("form", { class: "signin", onsubmit: (e) => { e.preventDefault(); doSignin(); } },
+    h("h2", { text: up ? "חשבון חדש" : "כניסה לרשימה המשותפת" }),
+    h("p", { class: "intro", text: up ? "פעם אחת לכל אחד מכם. אחר כך הטלפון זוכר אתכם." : "היכנסו עם המייל והסיסמה שלכם, ותראו את אותה רשימה בשני הטלפונים." }),
+    up ? field("auth-name", "השם שלך (יופיע ליד מה שהוספת)", "text", "name") : null,
+    field("auth-email", "אימייל", "email", "email"),
+    field("auth-pass", up ? "סיסמה (לפחות 6 תווים)" : "סיסמה", "password", up ? "new-password" : "current-password"),
+    S.authErr ? h("p", { class: "err", role: "alert", text: S.authErr }) : null,
+    h("button", { class: "btn primary", type: "submit", disabled: S.authBusy }, S.authBusy ? "רגע…" : up ? "יצירת חשבון" : "כניסה"),
+    h("div", { class: "account" },
+      h("button", { class: "btn link", type: "button", onclick: () => { S.signup = !up; S.authErr = null; render(); } }, up ? "כבר יש לי חשבון" : "אין לי עדיין חשבון"),
+      up ? null : h("button", { class: "btn link", type: "button", onclick: resetPassword }, "שכחתי סיסמה")))];
+}
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "המייל או הסיסמה לא נכונים.", "auth/wrong-password": "המייל או הסיסמה לא נכונים.", "auth/user-not-found": "המייל או הסיסמה לא נכונים.",
+  "auth/invalid-login-credentials": "המייל או הסיסמה לא נכונים.", "auth/email-already-in-use": "כבר יש חשבון עם המייל הזה. נסו להיכנס.",
+  "auth/weak-password": "הסיסמה קצרה מדי. צריך לפחות 6 תווים.", "auth/invalid-email": "כתובת המייל לא תקינה.",
+  "auth/network-request-failed": "אין חיבור לאינטרנט. נסו שוב.", "auth/too-many-requests": "יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.",
+  "auth/operation-not-allowed": "כניסה עם מייל וסיסמה עוד לא הופעלה ב-Firebase.",
+};
+async function doSignin() {
+  const email = draft("auth-email").trim(), pass = draft("auth-pass"), name = draft("auth-name").trim();
+  if (!email || !pass || (S.signup && !name)) { S.authErr = "מלאו את כל השדות."; return render(); }
+  S.authBusy = true; S.authErr = null; render();
+  try {
+    if (S.signup) { S.pendingName = name; await Store.auth.createUserWithEmailAndPassword(email, pass); }
+    else await Store.auth.signInWithEmailAndPassword(email, pass);
+    S.drafts["auth-pass"] = "";
+  } catch (e) {
+    S.pendingName = ""; S.authErr = AUTH_ERRORS[e && e.code] || "הכניסה נכשלה. נסו שוב.";
+  } finally { S.authBusy = false; render(); }
+}
+async function resetPassword() {
+  const email = draft("auth-email").trim();
+  if (!email) { S.authErr = "כתבו קודם את המייל שלכם."; return render(); }
+  try { await Store.auth.sendPasswordResetEmail(email); S.authErr = null; toast("שלחנו קישור לאיפוס סיסמה ל-" + email); }
+  catch (e) { S.authErr = AUTH_ERRORS[e && e.code] || "לא הצלחנו לשלוח את הקישור."; }
+  render();
+}
+
 function unitSelect(id, value, onchange, label) {
   return h("select", { class: "unit", id, "aria-label": label, onchange }, Object.entries(UNITS).map(([k, u]) => { const o = h("option", { value: k, text: u.label }); if (k === value) o.selected = true; return o; }));
 }
@@ -623,6 +780,9 @@ function catalogView() {
     h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addCategory(); } },
       h("input", { id: "new-cat", placeholder: "למשל: קפואים", dir: "auto", value: draft("new-cat"), autocomplete: "off", "aria-label": "שם קטגוריה חדשה", oninput: (e) => (S.drafts["new-cat"] = e.target.value) }),
       h("button", { class: "btn small primary", type: "submit" }, "הוספת קטגוריה"))));
+  if (Store.fb && S.myId) out.push(h("div", { class: "cat-card account" },
+    h("span", { text: "מחובר/ת בתור " + (S.names[S.myId] ? S.names[S.myId] + " · " : "") + (S.me || "") }),
+    h("button", { class: "btn small", onclick: () => Store.auth.signOut() }, "התנתקות")));
   return out;
 }
 

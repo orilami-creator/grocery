@@ -7,6 +7,8 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole app: markup, styles and script in one file. No build step. |
+| `firebase-config.js` | The Firebase settings for the shared list (`null` = this phone only). |
+| `firestore.rules` | Security rules for Firestore: only your two emails get in. |
 | `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
@@ -29,12 +31,28 @@ python3 -m http.server 8000
 
 Then go to http://localhost:8000. On an iPhone, open the site in Safari, then Share → Add to Home Screen.
 
+## Shared list (Firebase)
+
+When `firebase-config.js` holds a Firebase config, both phones share one list, one catalog and the photos, live. Each of you signs in once with an email and password; the phone stays signed in. While the config is `null`, each phone keeps its own list.
+
+Setup, once:
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project (Google Analytics can be off).
+2. **Authentication → Sign-in method**: enable **Email/Password**. Under **Settings → Authorized domains**, add `orilami-creator.github.io`.
+3. **Firestore Database → Create database**, in production mode (a nearby location such as `me-west1` Tel Aviv or `eur3`).
+4. **Firestore → Rules**: paste `firestore.rules` with your two emails in it, then **Publish**. Only those two accounts can read or write anything.
+5. **Project settings → Your apps → Web app**: register an app and copy its `firebaseConfig` into `firebase-config.js`.
+
+The config values are not secret: access is controlled by the rules in step 4.
+
+How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per list item), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL).
+
+The first phone to connect starts the shared catalog from its own saved catalog and moves its list into the shared list. When `catalog.json`'s `version` goes up, the shared catalog gets the new items the same way a saved one does.
+
 ## Current limits
 
-- **No sync yet.** Outside claude.ai the list and catalog are saved in the browser of each device (`localStorage`), so the two phones don't share a list.
-- **Photos stay on the phone that took them.** Tap the camera next to an item (in קטלוג, or in an item's sheet) to add a photo. Photos are shrunk and saved in the browser (IndexedDB), so they don't reach the other phone yet.
-
-Sharing the list and the photos between phones needs a small backend. The next step is to connect a hosted database (Firebase or Supabase) with sign-in for the two of us. The `Store` object in `index.html` is the only part that talks to storage, so that's the only part that needs to change.
+- Photos are kept small (about 900px) so each fits in one Firestore document.
+- Two people editing the catalog at the very same moment: the last save wins.
 
 ## Data shape
 
