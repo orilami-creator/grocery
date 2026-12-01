@@ -6,7 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="הסל שלנו">
-<meta name="theme-color" content="#EEF3EC">
+<meta name="theme-color" content="#1E1E21">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -17,34 +18,22 @@
 <style>
 /* Layout: one narrow phone-first RTL column; sticky header with tabs; amounts edited in a bottom sheet. */
 :root {
-  --bg: #EEF3EC;
-  --surface: #FFFFFF;
-  --sunk: #E2EADF;
-  --ink: #15231A;
-  --muted: #5E6F63;
-  --line: #D3DDD0;
-  --accent: #2E7A4C;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #D9EDDF;
-  --tag: #F3D05A;
-  --tag-ink: #2B2405;
-  --danger: #B5412F;
-  --shadow: 0 10px 40px rgba(21, 35, 26, .18);
+  /* Charcoal + gold: one theme on every device. */
+  --bg: #1E1E21;
+  --surface: #2A2A2E;
+  --sunk: #242427;
+  --ink: #F3EEE2;
+  --muted: #A8A296;
+  --line: #3A3A3F;
+  --accent: #E3B23C;
+  --accent-ink: #1E1E21;
+  --accent-soft: #3D3424;
+  --tag: #F1DFA6;
+  --tag-ink: #2A220A;
+  --danger: #E8806C;
+  --shadow: 0 10px 40px rgba(0, 0, 0, .5);
   --f-display: "Rubik", "Arial Hebrew", system-ui, sans-serif;
   --f-body: "Heebo", "Arial Hebrew", system-ui, -apple-system, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0E1611; --surface: #16211A; --sunk: #1D2A21; --ink: #E4EDE6; --muted: #98AA9D;
-    --line: #2A3A2F; --accent: #62C08A; --accent-ink: #0B1A10; --accent-soft: #1F3A29;
-    --tag: #E5C14E; --tag-ink: #221C02; --danger: #E2806F; --shadow: 0 10px 40px rgba(0,0,0,.5);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0E1611; --surface: #16211A; --sunk: #1D2A21; --ink: #E4EDE6; --muted: #98AA9D;
-  --line: #2A3A2F; --accent: #62C08A; --accent-ink: #0B1A10; --accent-soft: #1F3A29;
-  --tag: #E5C14E; --tag-ink: #221C02; --danger: #E2806F; --shadow: 0 10px 40px rgba(0,0,0,.5);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -151,7 +140,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .open-note { margin: 0; font-size: .88rem; color: var(--muted); }
 
 /* Sheet */
-.backdrop { position: fixed; inset: 0; background: rgba(10, 20, 14, .45); z-index: 20; animation: fade .15s ease; }
+.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 20; animation: fade .15s ease; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto; animation: rise .2s ease; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .sheet .wrap { padding-block: 18px 0; display: grid; gap: 16px; }
 .sheet-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
