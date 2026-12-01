@@ -70,10 +70,13 @@ main .wrap { padding-block: 16px 120px; display: grid; gap: 22px; }
 .summary span { color: var(--muted); font-size: .88rem; }
 
 section.group { display: grid; gap: 8px; }
-.group h2 { margin: 0; font-size: .82rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; }
-.group h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.group h3 { margin: 6px 0 0; font-family: var(--f-display); font-size: .95rem; font-weight: 600; color: var(--accent); }
-.cat-items li.sec { border-top: 0; padding-block: 12px 4px; font-family: var(--f-display); font-weight: 600; color: var(--accent); }
+/* Category: big gold title. Section inside it: small grey label with a line. */
+.group h2 { margin: 6px 0 0; font-family: var(--f-display); font-size: 1.05rem; font-weight: 600; color: var(--accent); }
+.group h3 { margin: 2px 0 0; font-size: .82rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.group h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cat-items li.sec { border-top: 0; padding-block: 12px 4px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.cat-items li.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cat-items li.sec + li { border-top: 0; }
 
 ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
@@ -128,7 +131,7 @@ ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); b
 .cat-items { grid-template-columns: minmax(0, 1fr); }
 .cat-head input, form.inline input { width: 0; }
 .cat-head { display: flex; gap: 6px; align-items: center; }
-.cat-head input { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 600; font-size: 1.1rem; border: 1px solid transparent; background: transparent; padding: 6px 8px; border-radius: 8px; }
+.cat-head input { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 600; font-size: 1.1rem; color: var(--accent); border: 1px solid transparent; background: transparent; padding: 6px 8px; border-radius: 8px; }
 .cat-head input:hover, .cat-head input:focus { border-color: var(--line); background: var(--bg); }
 .icon-btn { flex: none; min-width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: inline-grid; place-items: center; font-size: .9rem; color: var(--muted); padding: 0 6px; }
 .icon-btn:disabled { opacity: .4; }
