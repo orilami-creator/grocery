@@ -38,7 +38,9 @@ Sharing the list and the photos between phones needs a small backend. The next s
 
 ## Data shape
 
-- `catalog`: `{ version, categories: [{ id, name, open?, sections?, items: [{ id, name, unit, sec?, since?, photo? }] }] }`
+- `catalog`: `{ version, removed?, categories: [{ id, name, open?, sections?, items: [{ id, name, unit, sec?, since?, photo? }] }] }`
   - `sections` splits a category into headed parts (ירקות has ירקות and פירות); each item's `sec` names its part.
   - To add items for phones that already saved the catalog: raise `version`, and give the new items (or categories) `since: <new version>`. Their own edits and deletions are kept.
+  - To take items out on those phones too, list them in the top-level `removed` as `{ id, since: <new version> }`.
+  - `sections` (ירקות/פירות, חלבי/בשרי/פרווה) currently split ירקות and מקרר.
 - list items, keyed by catalog item id (or `f_…` for free-text items): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`

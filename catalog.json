@@ -1,5 +1,31 @@
 {
-  "version": 2,
+  "version": 3,
+  "removed": [
+    {
+      "id": "i_milk",
+      "since": 3
+    },
+    {
+      "id": "i_yogurt",
+      "since": 3
+    },
+    {
+      "id": "i_cream",
+      "since": 3
+    },
+    {
+      "id": "i_chicken",
+      "since": 3
+    },
+    {
+      "id": "i_beef",
+      "since": 3
+    },
+    {
+      "id": "i_hotdogs",
+      "since": 3
+    }
+  ],
   "categories": [
     {
       "id": "c_veg",
@@ -265,67 +291,104 @@
       "id": "c_fridge",
       "items": [
         {
-          "id": "i_milk",
-          "name": "חלב",
-          "unit": "l"
-        },
-        {
-          "id": "i_eggs",
-          "name": "ביצים",
-          "unit": "pack"
+          "id": "i_soy-milk",
+          "name": "חלב סויה",
+          "unit": "l",
+          "sec": "חלבי",
+          "since": 3
         },
         {
           "id": "i_white-cheese",
           "name": "גבינה לבנה",
-          "unit": "pcs"
+          "unit": "pcs",
+          "sec": "חלבי"
         },
         {
           "id": "i_cottage",
           "name": "קוטג׳",
-          "unit": "pcs"
+          "unit": "pcs",
+          "sec": "חלבי"
         },
         {
           "id": "i_yellow-cheese",
           "name": "גבינה צהובה",
-          "unit": "pack"
+          "unit": "pack",
+          "sec": "חלבי"
         },
         {
-          "id": "i_yogurt",
-          "name": "יוגורט",
-          "unit": "pcs"
+          "id": "i_greek-yogurt",
+          "name": "יוגורט יווני",
+          "unit": "pcs",
+          "sec": "חלבי",
+          "since": 3
         },
         {
           "id": "i_butter",
           "name": "חמאה",
-          "unit": "pcs"
+          "unit": "pcs",
+          "sec": "חלבי"
         },
         {
-          "id": "i_cream",
-          "name": "שמנת מתוקה",
-          "unit": "pcs"
+          "id": "i_puddings",
+          "name": "מעדנים",
+          "unit": "pcs",
+          "sec": "חלבי",
+          "since": 3
+        },
+        {
+          "id": "i_protein-drink",
+          "name": "משקה חלבון",
+          "unit": "bottle",
+          "sec": "חלבי",
+          "since": 3
+        },
+        {
+          "id": "i_pastrami",
+          "name": "פסטרמה",
+          "unit": "g",
+          "sec": "בשרי",
+          "since": 3
+        },
+        {
+          "id": "i_salami",
+          "name": "סלמי",
+          "unit": "g",
+          "sec": "בשרי",
+          "since": 3
+        },
+        {
+          "id": "i_roast-beef",
+          "name": "רוסטביף",
+          "unit": "g",
+          "sec": "בשרי",
+          "since": 3
+        },
+        {
+          "id": "i_eggs",
+          "name": "ביצים",
+          "unit": "pack",
+          "sec": "פרווה"
         },
         {
           "id": "i_hummus",
           "name": "חומוס",
-          "unit": "pcs"
+          "unit": "pcs",
+          "sec": "פרווה"
         },
         {
-          "id": "i_chicken",
-          "name": "חזה עוף",
-          "unit": "kg"
-        },
-        {
-          "id": "i_beef",
-          "name": "בשר טחון",
-          "unit": "kg"
-        },
-        {
-          "id": "i_hotdogs",
-          "name": "נקניקיות",
-          "unit": "pack"
+          "id": "i_coleslaw",
+          "name": "קולסלואו",
+          "unit": "pcs",
+          "sec": "פרווה",
+          "since": 3
         }
       ],
-      "name": "מקרר"
+      "name": "מקרר",
+      "sections": [
+        "חלבי",
+        "בשרי",
+        "פרווה"
+      ]
     },
     {
       "id": "c_dry",

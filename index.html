@@ -258,7 +258,8 @@ function arm(key) { S.confirm = key; clearTimeout(confirmTimer); confirmTimer = 
 function armed(key) { return S.confirm === key; }
 function normalizeCatalog(d) {
   const cats = Array.isArray(d && d.categories) ? d.categories : [];
-  return { version: +d.version || 0, categories: cats.filter(c => c && c.id).map(c => {
+  const removed = (Array.isArray(d.removed) ? d.removed : []).filter(r => r && r.id).map(r => ({ id: String(r.id), since: +r.since || 0 }));
+  return { version: +d.version || 0, ...(removed.length ? { removed } : {}), categories: cats.filter(c => c && c.id).map(c => {
     const sections = (Array.isArray(c.sections) ? c.sections : []).map(String).filter(Boolean);
     return {
       id: String(c.id), name: String(c.name || "ללא שם"), open: !!c.open, sections, ...(c.since ? { since: +c.since } : {}),
@@ -298,6 +299,10 @@ function mergeCatalog(mine, file) {
     // The first time a category gets sections, use catalog.json's order; the device's own items keep their place at the end.
     if (newSections) { const pos = new Map(fc.items.map((x, n) => [x.id, n])); c.items.sort((x, y) => (pos.has(x.id) ? pos.get(x.id) : 1e9) - (pos.has(y.id) ? pos.get(y.id) : 1e9)); }
   });
+  // Items catalog.json took out since this device last updated.
+  const gone = new Set((file.removed || []).filter(r => r.since > (mine.version || 0)).map(r => r.id));
+  if (gone.size) out.categories.forEach(c => { c.items = c.items.filter(i => !gone.has(i.id)); });
+  delete out.removed;
   out.version = file.version;
   return out;
 }
