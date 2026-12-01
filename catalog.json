@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 3,
   "removed": [
     {
       "id": "i_milk",
@@ -34,29 +34,25 @@
           "id": "i_tomato",
           "name": "עגבנייה",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_tomato.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_cucumber",
           "name": "מלפפון",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_cucumber.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_onion",
           "name": "בצל",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_onion.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_red-onion",
           "name": "בצל סגול",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_red-onion.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_potato",
@@ -81,15 +77,13 @@
           "id": "i_carrot",
           "name": "גזר",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_carrot.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_red-pepper",
           "name": "פלפל אדום",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_red-pepper.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_green-pepper",
@@ -103,15 +97,13 @@
           "name": "פלפל חריף",
           "unit": "kg",
           "sec": "ירקות",
-          "since": 2,
-          "img": "img/i_hot-pepper.webp"
+          "since": 2
         },
         {
           "id": "i_zucchini",
           "name": "קישוא",
           "unit": "kg",
-          "sec": "ירקות",
-          "img": "img/i_zucchini.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_eggplant",
@@ -124,51 +116,44 @@
           "name": "כרוב סגול",
           "unit": "pcs",
           "sec": "ירקות",
-          "since": 2,
-          "img": "img/i_red-cabbage.webp"
+          "since": 2
         },
         {
           "id": "i_white-cabbage",
           "name": "כרוב לבן",
           "unit": "pcs",
           "sec": "ירקות",
-          "since": 2,
-          "img": "img/i_white-cabbage.webp"
+          "since": 2
         },
         {
           "id": "i_garlic",
           "name": "שום",
           "unit": "pcs",
-          "sec": "ירקות",
-          "img": "img/i_garlic.webp"
+          "sec": "ירקות"
         },
         {
           "id": "i_green-apple",
           "name": "תפוח ירוק",
           "unit": "kg",
-          "sec": "פירות",
-          "img": "img/i_green-apple.webp"
+          "sec": "פירות"
         },
         {
           "id": "i_red-apple",
           "name": "תפוח אדום",
           "unit": "kg",
-          "sec": "פירות",
-          "img": "img/i_red-apple.webp"
+          "sec": "פירות"
         },
         {
           "id": "i_banana",
           "name": "בננה",
           "unit": "kg",
-          "sec": "פירות",
-          "img": "img/i_banana.webp"
+          "sec": "פירות"
         },
         {
           "id": "i_orange",
           "name": "תפוז",
           "unit": "kg",
-          "sec": "פירות",
-          "img": "img/i_orange.webp"
+          "sec": "פירות"
         },
         {
           "id": "i_grapefruit",
@@ -195,15 +180,13 @@
           "name": "קיווי",
           "unit": "kg",
           "sec": "פירות",
-          "since": 2,
-          "img": "img/i_kiwi.webp"
+          "since": 2
         },
         {
           "id": "i_avocado",
           "name": "אבוקדו",
           "unit": "pcs",
-          "sec": "פירות",
-          "img": "img/i_avocado.webp"
+          "sec": "פירות"
         }
       ],
       "name": "ירקות",

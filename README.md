@@ -7,7 +7,6 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole app: markup, styles and script in one file. No build step. |
-| `img/` | Built-in cut-out photos of produce (credits in `img/CREDITS.md`). |
 | `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
@@ -15,8 +14,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 - Tabs: **רשימה** (the shopping list), **הוספה** (pick from the catalog), **קטלוג** (edit categories and items).
 - Amounts with − / + buttons, quick amounts, and units: ק״ג, גרם, יח׳, מארז, ליטר, בקבוק.
 - An optional note on each item.
-- Built-in photos for produce, with transparent backgrounds. Every phone sees them, because they're part of the site.
-- A photo on any item, taken with the camera or picked from the photo library. It replaces the built-in photo on that phone.
+- A photo on any item, taken with the camera or picked from the photo library.
 - **אחר** is an open category: type any item that isn't in the catalog.
 - Checked items move to "בעגלה" and can be cleared together.
 - Light and dark mode.
@@ -40,14 +38,9 @@ Sharing the list and the photos between phones needs a small backend. The next s
 
 ## Data shape
 
-- `catalog`: `{ version, removed?, categories: [{ id, name, open?, sections?, items: [{ id, name, unit, sec?, since?, img?, photo? }] }] }`
-  - `img` is a built-in photo path (`img/<id>.webp`); `photo` is one the user added on their phone, and wins when both exist.
+- `catalog`: `{ version, removed?, categories: [{ id, name, open?, sections?, items: [{ id, name, unit, sec?, since?, photo? }] }] }`
   - `sections` splits a category into headed parts (ירקות has ירקות and פירות); each item's `sec` names its part.
   - To add items for phones that already saved the catalog: raise `version`, and give the new items (or categories) `since: <new version>`. Their own edits and deletions are kept.
   - To take items out on those phones too, list them in the top-level `removed` as `{ id, since: <new version> }`.
   - `sections` (ירקות/פירות, חלבי/בשרי/פרווה) currently split ירקות and מקרר.
 - list items, keyed by catalog item id (or `f_…` for free-text items): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`
-
-## Photo credits
-
-Produce photos: Fruits-360 dataset by Mihai Oltean, CC BY-SA 4.0. Backgrounds removed. See `img/CREDITS.md`.
