@@ -7,7 +7,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole app: markup, styles and script in one file. No build step. |
-| `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit. |
+| `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
 
@@ -38,5 +38,7 @@ Sharing the list and the photos between phones needs a small backend. The next s
 
 ## Data shape
 
-- `catalog`: `{ categories: [{ id, name, open?, items: [{ id, name, unit, photo? }] }] }`
+- `catalog`: `{ version, categories: [{ id, name, open?, sections?, items: [{ id, name, unit, sec?, since?, photo? }] }] }`
+  - `sections` splits a category into headed parts (ירקות has ירקות and פירות); each item's `sec` names its part.
+  - To add items for phones that already saved the catalog: raise `version`, and give the new items (or categories) `since: <new version>`. Their own edits and deletions are kept.
 - list items, keyed by catalog item id (or `f_…` for free-text items): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`

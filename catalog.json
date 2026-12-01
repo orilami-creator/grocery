@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "categories": [
     {
       "id": "c_veg",
@@ -6,90 +7,167 @@
         {
           "id": "i_tomato",
           "name": "עגבנייה",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_cucumber",
           "name": "מלפפון",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_onion",
           "name": "בצל",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_red-onion",
           "name": "בצל סגול",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_potato",
           "name": "תפוח אדמה",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_sweet-potato",
           "name": "בטטה",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
+        },
+        {
+          "id": "i_baby-sweet-potato",
+          "name": "בייבי בטטה",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 2
         },
         {
           "id": "i_carrot",
           "name": "גזר",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_red-pepper",
           "name": "פלפל אדום",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
+        },
+        {
+          "id": "i_green-pepper",
+          "name": "פלפל ירוק",
+          "unit": "kg",
+          "sec": "ירקות",
+          "since": 2
+        },
+        {
+          "id": "i_hot-pepper",
+          "name": "פלפל חריף",
+          "unit": "kg",
+          "sec": "ירקות",
+          "since": 2
         },
         {
           "id": "i_zucchini",
           "name": "קישוא",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
         },
         {
           "id": "i_eggplant",
           "name": "חציל",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "ירקות"
+        },
+        {
+          "id": "i_red-cabbage",
+          "name": "כרוב סגול",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 2
+        },
+        {
+          "id": "i_white-cabbage",
+          "name": "כרוב לבן",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 2
         },
         {
           "id": "i_garlic",
           "name": "שום",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_lemon",
-          "name": "לימון",
-          "unit": "kg"
-        },
-        {
-          "id": "i_avocado",
-          "name": "אבוקדו",
-          "unit": "pcs"
+          "unit": "pcs",
+          "sec": "ירקות"
         },
         {
           "id": "i_green-apple",
           "name": "תפוח ירוק",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "פירות"
         },
         {
           "id": "i_red-apple",
           "name": "תפוח אדום",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "פירות"
         },
         {
           "id": "i_banana",
           "name": "בננה",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "פירות"
         },
         {
           "id": "i_orange",
           "name": "תפוז",
-          "unit": "kg"
+          "unit": "kg",
+          "sec": "פירות"
+        },
+        {
+          "id": "i_grapefruit",
+          "name": "אשכולית",
+          "unit": "kg",
+          "sec": "פירות",
+          "since": 2
+        },
+        {
+          "id": "i_lemon",
+          "name": "לימון",
+          "unit": "kg",
+          "sec": "פירות"
+        },
+        {
+          "id": "i_grapes",
+          "name": "ענבים",
+          "unit": "kg",
+          "sec": "פירות",
+          "since": 2
+        },
+        {
+          "id": "i_kiwi",
+          "name": "קיווי",
+          "unit": "kg",
+          "sec": "פירות",
+          "since": 2
+        },
+        {
+          "id": "i_avocado",
+          "name": "אבוקדו",
+          "unit": "pcs",
+          "sec": "פירות"
         }
       ],
-      "name": "ירקות"
+      "name": "ירקות",
+      "sections": [
+        "ירקות",
+        "פירות"
+      ]
     },
     {
       "id": "c_greens",

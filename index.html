@@ -72,6 +72,8 @@ main .wrap { padding-block: 16px 120px; display: grid; gap: 22px; }
 section.group { display: grid; gap: 8px; }
 .group h2 { margin: 0; font-size: .82rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; }
 .group h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.group h3 { margin: 6px 0 0; font-family: var(--f-display); font-size: .95rem; font-weight: 600; color: var(--accent); }
+.cat-items li.sec { border-top: 0; padding-block: 12px 4px; font-family: var(--f-display); font-weight: 600; color: var(--accent); }
 
 ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
@@ -225,7 +227,7 @@ function h(tag, props, ...kids) {
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const c of kids.flat()) {
+  for (const c of kids.flat(Infinity)) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
@@ -256,10 +258,48 @@ function arm(key) { S.confirm = key; clearTimeout(confirmTimer); confirmTimer = 
 function armed(key) { return S.confirm === key; }
 function normalizeCatalog(d) {
   const cats = Array.isArray(d && d.categories) ? d.categories : [];
-  return { categories: cats.filter(c => c && c.id).map(c => ({
-    id: String(c.id), name: String(c.name || "ללא שם"), open: !!c.open,
-    items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", photo: validPhoto(i.photo) })),
-  })) };
+  return { version: +d.version || 0, categories: cats.filter(c => c && c.id).map(c => {
+    const sections = (Array.isArray(c.sections) ? c.sections : []).map(String).filter(Boolean);
+    return {
+      id: String(c.id), name: String(c.name || "ללא שם"), open: !!c.open, sections, ...(c.since ? { since: +c.since } : {}),
+      items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", sec: sections.includes(i.sec) ? i.sec : null, photo: validPhoto(i.photo), ...(i.since ? { since: +i.since } : {}) })),
+    };
+  }) };
+}
+/* Split a category's items into its sections, in order. Items with no section come last, without a heading. */
+function bySection(c, items) {
+  if (!c.sections || !c.sections.length) return [{ name: null, items }];
+  const out = c.sections.map(name => ({ name, items: items.filter(i => i.sec === name) }));
+  out.push({ name: null, items: items.filter(i => !c.sections.includes(i.sec)) });
+  return out.filter(g => g.items.length);
+}
+/* Bring catalog.json updates into a catalog saved on this device, keeping the device's own edits. */
+function mergeCatalog(mine, file) {
+  if ((file.version || 0) <= (mine.version || 0)) return null;
+  const out = structuredClone(mine), have = new Set();
+  out.categories.forEach(c => c.items.forEach(i => have.add(i.id)));
+  file.categories.forEach((fc, idx) => {
+    let c = out.categories.find(k => k.id === fc.id);
+    if (!c) {
+      if ((fc.since || 0) <= (mine.version || 0)) return;
+      c = { ...fc, items: [] }; out.categories.splice(Math.min(idx, out.categories.length), 0, c);
+    }
+    const newSections = fc.sections.length && !c.sections.length;
+    if (newSections) c.sections = fc.sections.slice();
+    fc.items.forEach((fi, n) => {
+      const mineItem = findIn(out, fi.id);
+      if (mineItem) { if (fi.sec && !mineItem.sec && c.sections.includes(fi.sec)) mineItem.sec = fi.sec; return; }
+      if ((fi.since || 0) <= (mine.version || 0) || have.has(fi.id)) return;
+      // Place the new item after the item it follows in catalog.json.
+      const prev = fc.items.slice(0, n).reverse().find(p => c.items.some(x => x.id === p.id));
+      const at = prev ? c.items.findIndex(x => x.id === prev.id) + 1 : c.items.length;
+      c.items.splice(at, 0, { ...fi });
+    });
+    // The first time a category gets sections, use catalog.json's order; the device's own items keep their place at the end.
+    if (newSections) { const pos = new Map(fc.items.map((x, n) => [x.id, n])); c.items.sort((x, y) => (pos.has(x.id) ? pos.get(x.id) : 1e9) - (pos.has(y.id) ? pos.get(y.id) : 1e9)); }
+  });
+  out.version = file.version;
+  return out;
 }
 function findItem(id) {
   for (const c of S.catalog.categories) for (const i of c.items) if (i.id === id) return { item: i, cat: c };
@@ -389,10 +429,15 @@ const Store = {
   async loadLocal() {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem("basket") || "null"); } catch (e) {}
-    if (raw) { S.catalog = normalizeCatalog(raw.catalog); S.list = raw.list || {}; }
-    else {
+    let file = null;
+    try { const r = await fetch("catalog.json", { cache: "no-cache" }); if (r.ok) file = normalizeCatalog(await r.json()); } catch (e) {}
+    if (raw) {
+      S.catalog = normalizeCatalog(raw.catalog); S.list = raw.list || {};
+      const merged = file && mergeCatalog(S.catalog, file);
+      if (merged) { S.catalog = merged; this.saveLocal(); }
+    } else if (file) {
       // First visit on this device: start from the starter catalog in catalog.json.
-      try { const r = await fetch("catalog.json", { cache: "no-cache" }); if (r.ok) S.catalog = normalizeCatalog(await r.json()); } catch (e) {}
+      S.catalog = file;
     }
     S.catLoaded = S.listLoaded = true;
   },
@@ -456,13 +501,16 @@ function listView() {
   for (const c of S.catalog.categories) {
     known.add(c.id);
     const rows = todo.filter(e => e.cat === c.id);
-    if (rows.length) groups.push({ name: c.name, rows });
+    if (rows.length) groups.push({ name: c.name, rows, cat: c });
   }
   const other = todo.filter(e => !known.has(e.cat));
   if (other.length) groups.push({ name: "ללא קטגוריה", rows: other });
   for (const g of groups) {
     g.rows.sort((a, b) => a.name.localeCompare(b.name, "he"));
-    out.push(h("section", { class: "group" }, h("h2", { text: g.name + " · " + g.rows.length }), h("ul", { class: "rows" }, g.rows.map(listRow))));
+    const secOf = (e) => { const f = findItem(e.id); return f ? f.item.sec : null; };
+    const parts = g.cat ? bySection(g.cat, g.rows.map(e => ({ ...e, sec: secOf(e) }))) : [{ name: null, items: g.rows }];
+    out.push(h("section", { class: "group" }, h("h2", { text: g.name + " · " + g.rows.length }),
+      parts.map(p => [p.name && parts.length > 1 ? h("h3", { text: p.name }) : null, h("ul", { class: "rows" }, p.items.map(listRow))])));
   }
   if (done.length) {
     done.sort((a, b) => a.name.localeCompare(b.name, "he"));
@@ -498,14 +546,17 @@ function addView() {
     const items = c.items.filter(i => !q || i.name.toLowerCase().includes(q));
     if (!items.length) continue;
     shown += items.length;
-    out.push(h("section", { class: "group" }, h("h2", { text: c.name }), h("div", { class: "tiles" }, items.map(i => {
+    const tile = (i) => {
       const on = S.list[i.id];
       return h("button", { class: "tile" + (on ? " on" : ""), onclick: () => openSheet(i.id) },
         img(i.photo),
         h("span", { class: "body" },
           h("span", { class: "name", dir: "auto", text: i.name }),
           h("span", { class: "foot" }, h("span", { text: on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
-    }))));
+    };
+    const parts = bySection(c, items);
+    out.push(h("section", { class: "group" }, h("h2", { text: c.name }),
+      parts.map(p => [p.name ? h("h3", { text: p.name }) : null, h("div", { class: "tiles" }, p.items.map(tile))])));
   }
   if (q && !shown) out.push(h("div", { class: "empty" }, h("h2", { text: "לא נמצא" }),
     h("p", { text: "אין בקטלוג פריט בשם “" + S.q.trim() + "”." }),
@@ -543,7 +594,7 @@ function catalogView() {
         h("button", { class: "icon-btn", "aria-label": "הזזת " + c.name + " למטה", disabled: idx === cats.length - 1, onclick: () => moveCat(idx, 1) }, "↓"),
         c.open ? null : h("button", { class: "icon-btn" + (armed(delKey) ? " armed" : ""), "aria-label": "מחיקת הקטגוריה " + c.name, onclick: () => armed(delKey) ? editCat(cat => { cat.categories = cat.categories.filter(k => k.id !== c.id); }) : arm(delKey) }, armed(delKey) ? "למחוק " + c.items.length + " פריטים?" : "✕")),
       c.open ? h("p", { class: "open-note", text: "קטגוריה פתוחה: אין בה פריטים קבועים. בלשונית ההוספה כותבים בה כל דבר שעולה." }) : [
-        c.items.length ? h("ul", { class: "cat-items" }, c.items.map(i => {
+        c.items.length ? h("ul", { class: "cat-items" }, bySection(c, c.items).map(p => [p.name ? h("li", { class: "sec", text: p.name }) : null, ...p.items.map(i => {
           const k = "item:" + i.id;
           return h("li", {},
             img(i.photo, "thumb"),
@@ -551,9 +602,11 @@ function catalogView() {
             photoPicker("cat-photo-" + i.id, (i.photo ? "החלפת תמונה ל" : "הוספת תמונה ל") + i.name, (id) => editCat(cat => { findIn(cat, i.id).photo = id; }), "icon-btn"),
             unitSelect("unit-" + i.id, i.unit, (e) => editCat(cat => { findIn(cat, i.id).unit = e.target.value; }), "יחידת מידה ל" + i.name),
             h("button", { class: "icon-btn" + (armed(k) ? " armed" : ""), "aria-label": "מחיקת " + i.name, onclick: () => armed(k) ? editCat(cat => { const x = cat.categories.find(z => z.id === c.id); x.items = x.items.filter(z => z.id !== i.id); }) : arm(k) }, armed(k) ? "למחוק" : "✕"));
-        })) : null,
+        })])) : null,
         h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addCatalogItem(c.id); } },
           h("input", { id: "new-item-" + c.id, placeholder: "פריט חדש", dir: "auto", value: draft("new-item-" + c.id), autocomplete: "off", "aria-label": "פריט חדש ב" + c.name, oninput: (e) => (S.drafts[e.target.id] = e.target.value) }),
+          c.sections.length ? h("select", { class: "unit", id: "new-sec-" + c.id, "aria-label": "החלק של הפריט החדש", onchange: (e) => (S.drafts[e.target.id] = e.target.value) },
+            c.sections.map(n => { const o = h("option", { value: n, text: n }); if (n === (S.drafts["new-sec-" + c.id] || c.sections[0])) o.selected = true; return o; })) : null,
           unitSelect("new-unit-" + c.id, S.drafts["new-unit-" + c.id] || "pcs", (e) => (S.drafts[e.target.id] = e.target.value), "יחידת מידה לפריט החדש"),
           h("button", { class: "btn small primary", type: "submit" }, "הוספה"))]));
   });
@@ -585,7 +638,15 @@ function addCatalogItem(catId) {
   const unit = S.drafts["new-unit-" + catId] || "pcs";
   if (S.catalog.categories.some(c => c.items.some(i => i.name === name))) return toast(name + " כבר נמצא בקטלוג");
   S.drafts["new-item-" + catId] = "";
-  editCat(cat => { cat.categories.find(c => c.id === catId).items.push({ id: uid("i_"), name, unit }); });
+  editCat(cat => {
+    const c = cat.categories.find(c => c.id === catId);
+    const sec = c.sections && c.sections.length ? (S.drafts["new-sec-" + catId] || c.sections[0]) : null;
+    const item = { id: uid("i_"), name, unit, sec };
+    // Keep a section's items together: add after the last item of that section.
+    let at = c.items.length;
+    if (sec) { for (let n = c.items.length - 1; n >= 0; n--) if (c.items[n].sec === sec) { at = n + 1; break; } }
+    c.items.splice(at, 0, item);
+  });
 }
 function addCategory() {
   const name = draft("new-cat").trim();
