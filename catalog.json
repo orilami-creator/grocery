@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "removed": [
     {
       "id": "i_milk",
@@ -27,6 +27,499 @@
     }
   ],
   "categories": [
+    {
+      "id": "c_dry",
+      "items": [
+        {
+          "id": "i_rice",
+          "name": "אורז",
+          "unit": "pack"
+        },
+        {
+          "id": "i_pasta",
+          "name": "פסטה",
+          "unit": "pack"
+        },
+        {
+          "id": "i_ptitim",
+          "name": "פתיתים",
+          "unit": "pack"
+        },
+        {
+          "id": "i_lentils",
+          "name": "עדשים",
+          "unit": "pack"
+        },
+        {
+          "id": "i_flour",
+          "name": "קמח",
+          "unit": "pack"
+        },
+        {
+          "id": "i_sugar",
+          "name": "סוכר",
+          "unit": "pack"
+        },
+        {
+          "id": "i_salt",
+          "name": "מלח",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_canola",
+          "name": "שמן קנולה",
+          "unit": "bottle"
+        },
+        {
+          "id": "i_olive-oil",
+          "name": "שמן זית",
+          "unit": "bottle"
+        },
+        {
+          "id": "i_coffee",
+          "name": "קפה",
+          "unit": "pack"
+        },
+        {
+          "id": "i_tea",
+          "name": "תה",
+          "unit": "pack"
+        },
+        {
+          "id": "i_tahini",
+          "name": "טחינה גולמית",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_tuna",
+          "name": "טונה",
+          "unit": "pack"
+        },
+        {
+          "id": "i_tomato-paste",
+          "name": "רסק עגבניות",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_cornflakes",
+          "name": "קורנפלקס",
+          "unit": "pack"
+        }
+      ],
+      "name": "יבשים"
+    },
+    {
+      "id": "c_snacks",
+      "items": [
+        {
+          "id": "i_bamba",
+          "name": "במבה",
+          "unit": "pack"
+        },
+        {
+          "id": "i_bissli",
+          "name": "ביסלי",
+          "unit": "pack"
+        },
+        {
+          "id": "i_chips",
+          "name": "צ׳יפס",
+          "unit": "pack"
+        },
+        {
+          "id": "i_popcorn",
+          "name": "פופקורן",
+          "unit": "pack"
+        },
+        {
+          "id": "i_chocolate",
+          "name": "שוקולד",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_cookies",
+          "name": "עוגיות",
+          "unit": "pack"
+        },
+        {
+          "id": "i_crackers",
+          "name": "קרקרים",
+          "unit": "pack"
+        },
+        {
+          "id": "i_granola-bars",
+          "name": "חטיפי דגנים",
+          "unit": "pack"
+        }
+      ],
+      "name": "חטיפים"
+    },
+    {
+      "id": "c_clean",
+      "items": [
+        {
+          "id": "i_tp",
+          "name": "נייר טואלט",
+          "unit": "pack"
+        },
+        {
+          "id": "i_paper-towels",
+          "name": "מגבות נייר",
+          "unit": "pack"
+        },
+        {
+          "id": "i_dish-soap",
+          "name": "נוזל כלים",
+          "unit": "bottle"
+        },
+        {
+          "id": "i_laundry-gel",
+          "name": "ג׳ל כביסה",
+          "unit": "bottle"
+        },
+        {
+          "id": "i_softener",
+          "name": "מרכך כביסה",
+          "unit": "bottle"
+        },
+        {
+          "id": "i_bleach",
+          "name": "אקונומיקה",
+          "unit": "bottle"
+        },
+        {
+          "id": "i_trash-bags",
+          "name": "שקיות אשפה",
+          "unit": "pack"
+        },
+        {
+          "id": "i_sponges",
+          "name": "ספוגים",
+          "unit": "pack"
+        },
+        {
+          "id": "i_dishwasher-tabs",
+          "name": "טבליות למדיח",
+          "unit": "pack"
+        }
+      ],
+      "name": "ניקיון"
+    },
+    {
+      "id": "c_drinks",
+      "name": "שתיה",
+      "since": 7,
+      "items": [
+        {
+          "id": "i_dr-beer",
+          "name": "בירה",
+          "unit": "pack",
+          "since": 7
+        },
+        {
+          "id": "i_dr-kiddush-wine",
+          "name": "יין קידוש",
+          "unit": "bottle",
+          "since": 7
+        },
+        {
+          "id": "i_dr-arak",
+          "name": "ערק",
+          "unit": "bottle",
+          "since": 7
+        },
+        {
+          "id": "i_dr-water",
+          "name": "מים",
+          "unit": "pack",
+          "since": 7
+        },
+        {
+          "id": "i_dr-soda",
+          "name": "סודה",
+          "unit": "pack",
+          "since": 7
+        },
+        {
+          "id": "i_dr-pepsi-max",
+          "name": "פפסי מקס",
+          "unit": "pack",
+          "since": 7
+        },
+        {
+          "id": "i_dr-zero-decaf",
+          "name": "זירו ללא קפאין",
+          "unit": "bottle",
+          "since": 7
+        },
+        {
+          "id": "i_dr-fresca-can",
+          "name": "פרסקה פחית",
+          "unit": "pack",
+          "since": 7
+        },
+        {
+          "id": "i_dr-dark-beer",
+          "name": "בירה שחורה",
+          "unit": "bottle",
+          "since": 7
+        }
+      ]
+    },
+    {
+      "id": "c_frozen",
+      "name": "קפואים",
+      "since": 6,
+      "sections": [
+        "בשר",
+        "עוף",
+        "דגים",
+        "ירקות",
+        "אחר"
+      ],
+      "items": [
+        {
+          "id": "i_fz-shoulder5",
+          "name": "כתף מספר 5",
+          "unit": "kg",
+          "sec": "בשר",
+          "since": 6
+        },
+        {
+          "id": "i_fz-ground-beef",
+          "name": "בשר טחון",
+          "unit": "kg",
+          "sec": "בשר",
+          "since": 6
+        },
+        {
+          "id": "i_fz-entrecote",
+          "name": "אנטריקוט",
+          "unit": "kg",
+          "sec": "בשר",
+          "since": 6
+        },
+        {
+          "id": "i_fz-schnitzel",
+          "name": "חזה עוף שניצלים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-breast",
+          "name": "חזה עוף נתח",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-ground-chicken",
+          "name": "עוף טחון",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-thighs",
+          "name": "כרעיים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-wings",
+          "name": "כנפיים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-drumsticks",
+          "name": "שוקיים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-broccoli",
+          "name": "ברוקולי",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 6
+        },
+        {
+          "id": "i_fz-green-beans",
+          "name": "שעועית ירוקה",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 6
+        },
+        {
+          "id": "i_fz-edamame",
+          "name": "אדממה",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 6
+        },
+        {
+          "id": "i_fz-malawach",
+          "name": "מלוואח",
+          "unit": "pcs",
+          "sec": "אחר",
+          "since": 6
+        }
+      ]
+    },
+    {
+      "id": "c_fridge",
+      "items": [
+        {
+          "id": "i_soy-milk",
+          "name": "חלב סויה",
+          "unit": "l",
+          "sec": "חלבי",
+          "since": 3
+        },
+        {
+          "id": "i_white-cheese",
+          "name": "גבינה לבנה",
+          "unit": "pcs",
+          "sec": "חלבי"
+        },
+        {
+          "id": "i_cottage",
+          "name": "קוטג׳",
+          "unit": "pcs",
+          "sec": "חלבי"
+        },
+        {
+          "id": "i_yellow-cheese",
+          "name": "גבינה צהובה",
+          "unit": "pack",
+          "sec": "חלבי"
+        },
+        {
+          "id": "i_greek-yogurt",
+          "name": "יוגורט יווני",
+          "unit": "pcs",
+          "sec": "חלבי",
+          "since": 3
+        },
+        {
+          "id": "i_butter",
+          "name": "חמאה",
+          "unit": "pcs",
+          "sec": "חלבי"
+        },
+        {
+          "id": "i_puddings",
+          "name": "מעדנים",
+          "unit": "pcs",
+          "sec": "חלבי",
+          "since": 3
+        },
+        {
+          "id": "i_protein-drink",
+          "name": "משקה חלבון",
+          "unit": "bottle",
+          "sec": "חלבי",
+          "since": 3
+        },
+        {
+          "id": "i_pastrami",
+          "name": "פסטרמה",
+          "unit": "g",
+          "sec": "בשרי",
+          "since": 3
+        },
+        {
+          "id": "i_salami",
+          "name": "סלמי",
+          "unit": "g",
+          "sec": "בשרי",
+          "since": 3
+        },
+        {
+          "id": "i_roast-beef",
+          "name": "רוסטביף",
+          "unit": "g",
+          "sec": "בשרי",
+          "since": 3
+        },
+        {
+          "id": "i_eggs",
+          "name": "ביצים",
+          "unit": "pack",
+          "sec": "פרווה"
+        },
+        {
+          "id": "i_hummus",
+          "name": "חומוס",
+          "unit": "pcs",
+          "sec": "פרווה"
+        },
+        {
+          "id": "i_coleslaw",
+          "name": "קולסלואו",
+          "unit": "pcs",
+          "sec": "פרווה",
+          "since": 3
+        }
+      ],
+      "name": "מקרר",
+      "sections": [
+        "חלבי",
+        "בשרי",
+        "פרווה"
+      ]
+    },
+    {
+      "id": "c_greens",
+      "items": [
+        {
+          "id": "i_parsley",
+          "name": "פטרוזיליה",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_coriander",
+          "name": "כוסברה",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_dill",
+          "name": "שמיר",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_mint",
+          "name": "נענע",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_basil",
+          "name": "בזיליקום",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_green-onion",
+          "name": "בצל ירוק",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_lettuce",
+          "name": "חסה",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_spinach",
+          "name": "תרד",
+          "unit": "pack"
+        }
+      ],
+      "name": "ירוקים"
+    },
     {
       "id": "c_veg",
       "items": [
@@ -189,392 +682,12 @@
           "sec": "פירות"
         }
       ],
-      "name": "ירקות",
+      "name": "ירקות ופירות",
       "sections": [
         "ירקות",
         "פירות"
-      ]
-    },
-    {
-      "id": "c_greens",
-      "items": [
-        {
-          "id": "i_parsley",
-          "name": "פטרוזיליה",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_coriander",
-          "name": "כוסברה",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_dill",
-          "name": "שמיר",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_mint",
-          "name": "נענע",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_basil",
-          "name": "בזיליקום",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_green-onion",
-          "name": "בצל ירוק",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_lettuce",
-          "name": "חסה",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_spinach",
-          "name": "תרד",
-          "unit": "pack"
-        }
       ],
-      "name": "ירוקים"
-    },
-    {
-      "id": "c_snacks",
-      "items": [
-        {
-          "id": "i_bamba",
-          "name": "במבה",
-          "unit": "pack"
-        },
-        {
-          "id": "i_bissli",
-          "name": "ביסלי",
-          "unit": "pack"
-        },
-        {
-          "id": "i_chips",
-          "name": "צ׳יפס",
-          "unit": "pack"
-        },
-        {
-          "id": "i_popcorn",
-          "name": "פופקורן",
-          "unit": "pack"
-        },
-        {
-          "id": "i_chocolate",
-          "name": "שוקולד",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_cookies",
-          "name": "עוגיות",
-          "unit": "pack"
-        },
-        {
-          "id": "i_crackers",
-          "name": "קרקרים",
-          "unit": "pack"
-        },
-        {
-          "id": "i_granola-bars",
-          "name": "חטיפי דגנים",
-          "unit": "pack"
-        }
-      ],
-      "name": "חטיפים"
-    },
-    {
-      "id": "c_fridge",
-      "items": [
-        {
-          "id": "i_soy-milk",
-          "name": "חלב סויה",
-          "unit": "l",
-          "sec": "חלבי",
-          "since": 3
-        },
-        {
-          "id": "i_white-cheese",
-          "name": "גבינה לבנה",
-          "unit": "pcs",
-          "sec": "חלבי"
-        },
-        {
-          "id": "i_cottage",
-          "name": "קוטג׳",
-          "unit": "pcs",
-          "sec": "חלבי"
-        },
-        {
-          "id": "i_yellow-cheese",
-          "name": "גבינה צהובה",
-          "unit": "pack",
-          "sec": "חלבי"
-        },
-        {
-          "id": "i_greek-yogurt",
-          "name": "יוגורט יווני",
-          "unit": "pcs",
-          "sec": "חלבי",
-          "since": 3
-        },
-        {
-          "id": "i_butter",
-          "name": "חמאה",
-          "unit": "pcs",
-          "sec": "חלבי"
-        },
-        {
-          "id": "i_puddings",
-          "name": "מעדנים",
-          "unit": "pcs",
-          "sec": "חלבי",
-          "since": 3
-        },
-        {
-          "id": "i_protein-drink",
-          "name": "משקה חלבון",
-          "unit": "bottle",
-          "sec": "חלבי",
-          "since": 3
-        },
-        {
-          "id": "i_pastrami",
-          "name": "פסטרמה",
-          "unit": "g",
-          "sec": "בשרי",
-          "since": 3
-        },
-        {
-          "id": "i_salami",
-          "name": "סלמי",
-          "unit": "g",
-          "sec": "בשרי",
-          "since": 3
-        },
-        {
-          "id": "i_roast-beef",
-          "name": "רוסטביף",
-          "unit": "g",
-          "sec": "בשרי",
-          "since": 3
-        },
-        {
-          "id": "i_eggs",
-          "name": "ביצים",
-          "unit": "pack",
-          "sec": "פרווה"
-        },
-        {
-          "id": "i_hummus",
-          "name": "חומוס",
-          "unit": "pcs",
-          "sec": "פרווה"
-        },
-        {
-          "id": "i_coleslaw",
-          "name": "קולסלואו",
-          "unit": "pcs",
-          "sec": "פרווה",
-          "since": 3
-        }
-      ],
-      "name": "מקרר",
-      "sections": [
-        "חלבי",
-        "בשרי",
-        "פרווה"
-      ]
-    },
-    {
-      "id": "c_frozen",
-      "name": "קפואים",
-      "since": 6,
-      "sections": [
-        "בשר",
-        "עוף",
-        "דגים",
-        "ירקות",
-        "אחר"
-      ],
-      "items": [
-        {
-          "id": "i_fz-shoulder5",
-          "name": "כתף מספר 5",
-          "unit": "kg",
-          "sec": "בשר",
-          "since": 6
-        },
-        {
-          "id": "i_fz-ground-beef",
-          "name": "בשר טחון",
-          "unit": "kg",
-          "sec": "בשר",
-          "since": 6
-        },
-        {
-          "id": "i_fz-entrecote",
-          "name": "אנטריקוט",
-          "unit": "kg",
-          "sec": "בשר",
-          "since": 6
-        },
-        {
-          "id": "i_fz-schnitzel",
-          "name": "חזה עוף שניצלים",
-          "unit": "kg",
-          "sec": "עוף",
-          "since": 6
-        },
-        {
-          "id": "i_fz-breast",
-          "name": "חזה עוף נתח",
-          "unit": "kg",
-          "sec": "עוף",
-          "since": 6
-        },
-        {
-          "id": "i_fz-ground-chicken",
-          "name": "עוף טחון",
-          "unit": "kg",
-          "sec": "עוף",
-          "since": 6
-        },
-        {
-          "id": "i_fz-thighs",
-          "name": "כרעיים",
-          "unit": "kg",
-          "sec": "עוף",
-          "since": 6
-        },
-        {
-          "id": "i_fz-wings",
-          "name": "כנפיים",
-          "unit": "kg",
-          "sec": "עוף",
-          "since": 6
-        },
-        {
-          "id": "i_fz-drumsticks",
-          "name": "שוקיים",
-          "unit": "kg",
-          "sec": "עוף",
-          "since": 6
-        },
-        {
-          "id": "i_fz-broccoli",
-          "name": "ברוקולי",
-          "unit": "pcs",
-          "sec": "ירקות",
-          "since": 6
-        },
-        {
-          "id": "i_fz-green-beans",
-          "name": "שעועית ירוקה",
-          "unit": "pcs",
-          "sec": "ירקות",
-          "since": 6
-        },
-        {
-          "id": "i_fz-edamame",
-          "name": "אדממה",
-          "unit": "pcs",
-          "sec": "ירקות",
-          "since": 6
-        },
-        {
-          "id": "i_fz-malawach",
-          "name": "מלוואח",
-          "unit": "pcs",
-          "sec": "אחר",
-          "since": 6
-        }
-      ]
-    },
-    {
-      "id": "c_dry",
-      "items": [
-        {
-          "id": "i_rice",
-          "name": "אורז",
-          "unit": "pack"
-        },
-        {
-          "id": "i_pasta",
-          "name": "פסטה",
-          "unit": "pack"
-        },
-        {
-          "id": "i_ptitim",
-          "name": "פתיתים",
-          "unit": "pack"
-        },
-        {
-          "id": "i_lentils",
-          "name": "עדשים",
-          "unit": "pack"
-        },
-        {
-          "id": "i_flour",
-          "name": "קמח",
-          "unit": "pack"
-        },
-        {
-          "id": "i_sugar",
-          "name": "סוכר",
-          "unit": "pack"
-        },
-        {
-          "id": "i_salt",
-          "name": "מלח",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_canola",
-          "name": "שמן קנולה",
-          "unit": "bottle"
-        },
-        {
-          "id": "i_olive-oil",
-          "name": "שמן זית",
-          "unit": "bottle"
-        },
-        {
-          "id": "i_coffee",
-          "name": "קפה",
-          "unit": "pack"
-        },
-        {
-          "id": "i_tea",
-          "name": "תה",
-          "unit": "pack"
-        },
-        {
-          "id": "i_tahini",
-          "name": "טחינה גולמית",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_tuna",
-          "name": "טונה",
-          "unit": "pack"
-        },
-        {
-          "id": "i_tomato-paste",
-          "name": "רסק עגבניות",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_cornflakes",
-          "name": "קורנפלקס",
-          "unit": "pack"
-        }
-      ],
-      "name": "יבשים"
+      "nameSince": 7
     },
     {
       "id": "c_baby",
@@ -618,61 +731,12 @@
       "name": "תינוקיה"
     },
     {
-      "id": "c_clean",
-      "items": [
-        {
-          "id": "i_tp",
-          "name": "נייר טואלט",
-          "unit": "pack"
-        },
-        {
-          "id": "i_paper-towels",
-          "name": "מגבות נייר",
-          "unit": "pack"
-        },
-        {
-          "id": "i_dish-soap",
-          "name": "נוזל כלים",
-          "unit": "bottle"
-        },
-        {
-          "id": "i_laundry-gel",
-          "name": "ג׳ל כביסה",
-          "unit": "bottle"
-        },
-        {
-          "id": "i_softener",
-          "name": "מרכך כביסה",
-          "unit": "bottle"
-        },
-        {
-          "id": "i_bleach",
-          "name": "אקונומיקה",
-          "unit": "bottle"
-        },
-        {
-          "id": "i_trash-bags",
-          "name": "שקיות אשפה",
-          "unit": "pack"
-        },
-        {
-          "id": "i_sponges",
-          "name": "ספוגים",
-          "unit": "pack"
-        },
-        {
-          "id": "i_dishwasher-tabs",
-          "name": "טבליות למדיח",
-          "unit": "pack"
-        }
-      ],
-      "name": "ניקיון"
-    },
-    {
       "id": "c_other",
       "items": [],
       "name": "אחר",
       "open": true
     }
-  ]
+  ],
+  "orderSince": 7,
+  "wipeSince": 7
 }
