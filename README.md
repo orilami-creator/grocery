@@ -9,7 +9,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | `index.html` | The whole app: markup, styles and script in one file. No build step. |
 | `firebase-config.js` | The Firebase settings for the shared list (`null` = this phone only). |
 | `firestore.rules` | Security rules for Firestore: only your two emails get in. |
-| `apple-touch-icon.png`, `icon-512.png` | The home screen icon. |
+| `icon-180.png`, `icon-512.png` | The home screen icon. |
 | `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
