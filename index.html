@@ -761,8 +761,6 @@ function openWhatsApp(text) {
 }
 const hhmm = (t) => new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 function startTrip() {
-  const left = Object.values(S.list).filter(e => !e.done).length;
-  openWhatsApp("התחלתי את הקניות 🛒" + (left ? " (" + left + " פריטים ברשימה)" : ""));
   Store.setTrip({ active: true, by: S.myId || null, startedAt: Date.now(), finishedAt: null, missing: [] });
   Store.logEvent("started", { id: "_trip", name: "התחלת קניות" });
 }
@@ -786,7 +784,7 @@ function tripBar() {
   return h("div", { class: "trip" },
     h("div", { class: "t-text" },
       h("strong", { text: recent ? "הקניות הסתיימו ב-" + hhmm(t.finishedAt) + (name ? " · " + name : "") : "יוצאים לקניות?" }),
-      h("span", { text: recent ? (t.missing && t.missing.length ? "לא נקנו: " + t.missing.join(", ") : "הכול נקנה") : "הקישו כשמתחילים, ותישלח הודעת וואטסאפ" })),
+      h("span", { text: recent ? (t.missing && t.missing.length ? "לא נקנו: " + t.missing.join(", ") : "הכול נקנה") : "הקישו כשמתחילים. בסיום תישלח הודעת וואטסאפ עם מה שלא נקנה" })),
     h("button", { class: "btn", onclick: startTrip }, "התחלתי"));
 }
 
