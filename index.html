@@ -100,6 +100,11 @@ li:first-child > .srow { border-top: 0; }
 .srow .row-text { flex: 1; }
 .srow .num { font-family: var(--f-display); font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ev-when { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.bar { height: 6px; border-radius: 3px; background: var(--sunk); margin-top: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.export .sec-title { margin: 0; font-family: var(--f-display); font-size: 1.05rem; font-weight: 600; color: var(--accent); }
+.export { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.export .btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .list-actions { display: flex; justify-content: center; padding-top: 6px; }
 .row:first-child { border-top: 0; }
 .check { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
@@ -893,11 +898,56 @@ function statsView() {
     h("ul", { class: "rows" }, top.slice(0, 15).map(t => h("li", {}, h("button", { class: "srow", onclick: () => { S.statItem = t.item; render(); window.scrollTo(0, 0); }, "aria-label": "פרטים על " + t.name },
       h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: t.name }), h("span", { class: "meta", text: [t.total, "נקנה לאחרונה " + daysAgo(t.last)].filter(Boolean).join(" · ") })),
       h("span", { class: "num", text: t.n === 1 ? "פעם אחת" : t.n + " פעמים" })))))));
+  // Purchases per category
+  const catOf = (e) => e.catName || (findItem(e.item) || {}).catName || (() => { const c = S.catalog.categories.find(c => c.items.some(i => i.id === e.item)); return c ? c.name : "אחר"; })();
+  const byCat = {};
+  bought.forEach(e => { const c = catOf(e); byCat[c] = (byCat[c] || 0) + 1; });
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  if (cats.length) out.push(h("section", { class: "group" }, h("h2", { text: "לפי קטגוריה" }),
+    h("ul", { class: "rows" }, cats.map(([name, n]) => h("li", {}, h("div", { class: "srow" },
+      h("span", { class: "row-text" }, h("span", { class: "name", text: name }), h("span", { class: "bar" }, h("i", { style: "width:" + Math.round(n / cats[0][1] * 100) + "%" }))),
+      h("span", { class: "num", text: n === 1 ? "פריט אחד" : n + " פריטים" })))))));
   const removed = evs.filter(e => e.type === "removed");
   if (added.length) out.push(h("p", { class: "intro", text: "נוספו לרשימה " + added.length + " פריטים" + (removed.length ? ", ו-" + removed.length + " מהם הוסרו בלי שנקנו." : ".") }));
   const recent = evs.slice().sort((a, b) => b.at - a.at).slice(0, 40);
   out.push(h("section", { class: "group" }, h("h2", { text: "פעילות אחרונה" }), h("ul", { class: "rows" }, recent.map(e => evRow(e, true)))));
+  out.push(h("section", { class: "export" },
+    h("h2", { class: "sec-title", text: "ייצוא ל-Google Sheets" }),
+    h("p", { class: "intro", text: "כל הפעולות בטווח שנבחר (" + evs.length + " שורות): תאריך, שעה, פעולה, פריט, קטגוריה, כמות, יחידה ומי." }),
+    h("div", { class: "btns" },
+      h("button", { class: "btn primary", onclick: () => copyExport(evs, catOf) }, "העתקה להדבקה בגיליון"),
+      h("button", { class: "btn", onclick: () => downloadExport(evs, catOf) }, "הורדת קובץ CSV"))));
   return out;
+}
+const UNIT_TEXT = (u) => (UNITS[u] && UNITS[u].label) || u || "";
+function exportRows(evs, catOf) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const rows = [["תאריך", "שעה", "פעולה", "פריט", "קטגוריה", "כמות", "יחידה", "מי"]];
+  evs.slice().sort((a, b) => a.at - b.at).forEach(e => {
+    const d = new Date(e.at);
+    rows.push([d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), pad(d.getHours()) + ":" + pad(d.getMinutes()),
+      EV_LABEL[e.type] || e.type, e.name || "", catOf(e), e.qty == null ? "" : String(e.qty), UNIT_TEXT(e.unit), who(e.by)]);
+  });
+  return rows;
+}
+async function copyExport(evs, catOf) {
+  // Tab-separated text: Google Sheets splits it into columns on paste.
+  const tsv = exportRows(evs, catOf).map(r => r.map(c => String(c).replace(/[\t\n]/g, " ")).join("\t")).join("\n");
+  let ok = false;
+  try { await navigator.clipboard.writeText(tsv); ok = true; } catch (e) {
+    const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = tsv; document.body.append(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (err) {} ta.remove();
+  }
+  toast(ok ? "הועתק. בגיליון חדש ב-Google Sheets, הקישו על תא A1 והדביקו." : "ההעתקה לא הצליחה. נסו את הורדת הקובץ.");
+}
+function downloadExport(evs, catOf) {
+  const esc = (c) => /[",\n]/.test(c) ? '"' + String(c).replace(/"/g, '""') + '"' : String(c);
+  const csv = "\uFEFF" + exportRows(evs, catOf).map(r => r.map(esc).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const d = new Date(), name = "grocery-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".csv";
+  const a = h("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast("הקובץ ירד. ב-Google Sheets: קובץ ← ייבוא ← העלאה.");
 }
 
 function field(id, label, type, auto) {

@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "removed": [
     {
       "id": "i_milk",
@@ -388,6 +388,111 @@
         "חלבי",
         "בשרי",
         "פרווה"
+      ]
+    },
+    {
+      "id": "c_frozen",
+      "name": "קפואים",
+      "since": 6,
+      "sections": [
+        "בשר",
+        "עוף",
+        "דגים",
+        "ירקות",
+        "אחר"
+      ],
+      "items": [
+        {
+          "id": "i_fz-shoulder5",
+          "name": "כתף מספר 5",
+          "unit": "kg",
+          "sec": "בשר",
+          "since": 6
+        },
+        {
+          "id": "i_fz-ground-beef",
+          "name": "בשר טחון",
+          "unit": "kg",
+          "sec": "בשר",
+          "since": 6
+        },
+        {
+          "id": "i_fz-entrecote",
+          "name": "אנטריקוט",
+          "unit": "kg",
+          "sec": "בשר",
+          "since": 6
+        },
+        {
+          "id": "i_fz-schnitzel",
+          "name": "חזה עוף שניצלים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-breast",
+          "name": "חזה עוף נתח",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-ground-chicken",
+          "name": "עוף טחון",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-thighs",
+          "name": "כרעיים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-wings",
+          "name": "כנפיים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-drumsticks",
+          "name": "שוקיים",
+          "unit": "kg",
+          "sec": "עוף",
+          "since": 6
+        },
+        {
+          "id": "i_fz-broccoli",
+          "name": "ברוקולי",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 6
+        },
+        {
+          "id": "i_fz-green-beans",
+          "name": "שעועית ירוקה",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 6
+        },
+        {
+          "id": "i_fz-edamame",
+          "name": "אדממה",
+          "unit": "pcs",
+          "sec": "ירקות",
+          "since": 6
+        },
+        {
+          "id": "i_fz-malawach",
+          "name": "מלוואח",
+          "unit": "pcs",
+          "sec": "אחר",
+          "since": 6
+        }
       ]
     },
     {
