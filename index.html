@@ -1252,6 +1252,22 @@ function renderSheet(focus) {
 }
 
 /* ---------- boot ---------- */
+/* Home-screen apps on iPhone keep an old copy of the site. On open, and when coming back
+   to the app, compare the saved copy with the one on GitHub; if it changed, refresh once. */
+let lastUpdateCheck = 0;
+async function checkForUpdate() {
+  if (Date.now() - lastUpdateCheck < 60e3 || document.hidden || S.sheet) return;
+  lastUpdateCheck = Date.now();
+  try {
+    const url = location.pathname;
+    const mine = await (await fetch(url, { cache: "force-cache" })).text();
+    const latest = await (await fetch(url, { cache: "reload" })).text(); // also refreshes the saved copy
+    if (latest && mine && latest !== mine && latest.includes("checkForUpdate")) location.reload();
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+setTimeout(checkForUpdate, 3000);
+
 document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) closeSheet(); });
 renderChrome();
