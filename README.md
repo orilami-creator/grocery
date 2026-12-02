@@ -46,7 +46,9 @@ Setup, once:
 
 The config values are not secret: access is controlled by the rules in step 4.
 
-How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per list item), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL), `history/<id>` (`{ type, item, name, qty, unit, by, at }`, one per added / changed / bought / unbought / removed, for the נתונים tab).
+How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per list item), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL), `history/<id>` (`{ type, item, name, qty, unit, by, at }`, one per added / changed / bought / unbought / removed / started / finished, for the נתונים tab), `shopping/status` (`{ active, by, startedAt, finishedAt, missing }`, the התחלתי / סיימתי bar).
+
+התחלתי / סיימתי opens WhatsApp with a ready message (on סיימתי: what wasn't bought); you tap Send. The number to send to is saved per phone (קטלוג → וואטסאפ); without one, WhatsApp asks which chat.
 
 The first phone to connect starts the shared catalog from its own saved catalog and moves its list into the shared list. When `catalog.json`'s `version` goes up, the shared catalog gets the new items the same way a saved one does.
 

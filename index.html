@@ -103,6 +103,14 @@ li:first-child > .srow { border-top: 0; }
 .export .sec-title { margin: 0; font-family: var(--f-display); font-size: 1.05rem; font-weight: 600; color: var(--accent); }
 .export { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .export .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.trip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.trip.on { border-color: var(--accent); background: var(--accent-soft); }
+.trip .t-text { display: grid; gap: 2px; flex: 1; min-width: 12em; }
+.trip .t-text strong { font-family: var(--f-display); font-weight: 600; }
+.trip .t-text span { font-size: .85rem; color: var(--muted); }
+.wa-set { display: grid; gap: 8px; }
+.wa-set .row-line { display: flex; gap: 8px; }
+.wa-set input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; }
 .list-actions { display: flex; justify-content: center; padding-top: 6px; }
 .row:first-child { border-top: 0; }
 .check { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
@@ -254,6 +262,7 @@ const S = {
   view: "list", filter: "all", q: "", sheet: null, confirm: null, drafts: {}, uploading: null,
   myId: null, names: {}, me: null, notice: null,
   hist: null, histLoading: false, statRange: 30, statItem: null,
+  trip: null, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
   signup: false, authErr: null, authBusy: false, pendingName: "",
 };
 
@@ -554,6 +563,7 @@ const Store = {
       S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) { confirmedList = true; if (this.fb) this.migrateList(m); }
       settle(); this.loadNames(); render();
     }, fail));
+    keep(this.db.doc("shopping/status").onSnapshot((s) => { S.trip = s.exists ? s.data() : null; render(); }, () => {}));
     if (this.fb) keep(this.db.collection("people").onSnapshot((s) => {
       s.docs.forEach(d => { const n = d.data().name; S.names[d.id] = typeof n === "string" ? n : ""; }); render();
     }, () => {}));
@@ -572,6 +582,13 @@ const Store = {
       toast(e && e.code === "invalid_argument" ? "יש לך הרשאת צפייה בלבד. בקשו הרשאת עריכה." : e && e.code === "quota_exceeded" ? "הרשימה מלאה. נקו קודם כמה פריטים." : "השמירה נכשלה. בדקו את החיבור ונסו שוב.");
       throw e;
     });
+  },
+  /* Shopping trip status (התחלתי / סיימתי), shared. */
+  setTrip(t) {
+    S.trip = t;
+    if (this.db) return this.db.doc("shopping/status").set(t).catch(() => {});
+    try { localStorage.setItem("basket-trip", JSON.stringify(t)); } catch (e) {}
+    render();
   },
   /* History of what happened to list items, for the נתונים tab. */
   logEvent(type, e) {
@@ -616,6 +633,7 @@ const Store = {
   },
   async loadLocal() {
     const raw = readLocal();
+    try { S.trip = JSON.parse(localStorage.getItem("basket-trip") || "null"); } catch (e) {}
     const file = await fetchCatalogFile();
     if (raw) {
       S.catalog = normalizeCatalog(raw.catalog); S.list = raw.list || {};
@@ -727,14 +745,59 @@ function enableSwipe(li, e) {
     if (tx) { ev.stopPropagation(); ev.preventDefault(); close(); }
   }, true);
 }
+/* ---------- התחלתי / סיימתי + WhatsApp ---------- */
+function waNumber() { try { return localStorage.getItem("basket-wa") || ""; } catch (e) { return ""; } }
+function normPhone(v) {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = "972" + d.slice(1); // Israeli local number → international
+  return d.length >= 9 ? d : "";
+}
+/* Opens WhatsApp with the message ready; you tap Send. Must run inside the tap itself. */
+function openWhatsApp(text) {
+  const n = normPhone(waNumber());
+  const a = h("a", { href: "https://wa.me/" + n + "?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener" });
+  document.body.append(a); a.click(); a.remove();
+}
+const hhmm = (t) => new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+function startTrip() {
+  const left = Object.values(S.list).filter(e => !e.done).length;
+  openWhatsApp("התחלתי את הקניות 🛒" + (left ? " (" + left + " פריטים ברשימה)" : ""));
+  Store.setTrip({ active: true, by: S.myId || null, startedAt: Date.now(), finishedAt: null, missing: [] });
+  Store.logEvent("started", { id: "_trip", name: "התחלת קניות" });
+}
+function finishTrip() {
+  const entries = Object.values(S.list);
+  const missing = entries.filter(e => !e.done), got = entries.filter(e => e.done);
+  const lines = ["סיימתי את הקניות ✅"];
+  if (got.length) lines.push("קניתי " + (got.length === 1 ? "פריט אחד" : got.length + " פריטים") + ".");
+  if (missing.length) { lines.push("", "לא קניתי:"); missing.sort((a, b) => a.name.localeCompare(b.name, "he")).forEach(e => lines.push("• " + e.name + " (" + fmt(e.qty, e.unit) + ")")); }
+  else lines.push("הכול נקנה!");
+  openWhatsApp(lines.join("\n"));
+  Store.setTrip({ active: false, by: S.myId || null, startedAt: S.trip && S.trip.startedAt || null, finishedAt: Date.now(), missing: missing.map(e => e.name) });
+  Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null });
+}
+function tripBar() {
+  const t = S.trip, name = t ? who(t.by) : "";
+  if (t && t.active) return h("div", { class: "trip on" },
+    h("div", { class: "t-text" }, h("strong", { text: name ? name + " בקניות" : "בקניות עכשיו" }), h("span", { text: "מ-" + hhmm(t.startedAt) })),
+    h("button", { class: "btn primary", onclick: finishTrip }, "סיימתי"));
+  const recent = t && t.finishedAt && Date.now() - t.finishedAt < 6 * 36e5;
+  return h("div", { class: "trip" },
+    h("div", { class: "t-text" },
+      h("strong", { text: recent ? "הקניות הסתיימו ב-" + hhmm(t.finishedAt) + (name ? " · " + name : "") : "יוצאים לקניות?" }),
+      h("span", { text: recent ? (t.missing && t.missing.length ? "לא נקנו: " + t.missing.join(", ") : "הכול נקנה") : "הקישו כשמתחילים, ותישלח הודעת וואטסאפ" })),
+    h("button", { class: "btn", onclick: startTrip }, "התחלתי"));
+}
+
 function listView() {
   const entries = Object.entries(S.list).map(([id, v]) => ({ ...v, id }));
-  if (!entries.length) return [h("div", { class: "empty" },
+  if (!entries.length) return [tripBar(), h("div", { class: "empty" },
     h("h2", { text: "הרשימה ריקה" }),
     h("p", { text: "בחרו פריטים מהקטלוג וקבעו כמה צריך. מי שאיתכם ברשימה יראה אותם מיד." }),
     h("button", { class: "btn primary", onclick: () => go("add") }, "הוספת פריטים"))];
   const todo = entries.filter(e => !e.done), done = entries.filter(e => e.done);
-  const out = [h("div", { class: "summary" }, h("strong", { text: todo.length ? (todo.length === 1 ? "פריט אחד לקנות" : todo.length + " פריטים לקנות") : "הכול נקנה" }), h("span", { text: done.length ? done.length + " כבר בעגלה" : "הקישו על העיגול כשהפריט בעגלה" }))];
+  const out = [tripBar(), h("div", { class: "summary" }, h("strong", { text: todo.length ? (todo.length === 1 ? "פריט אחד לקנות" : todo.length + " פריטים לקנות") : "הכול נקנה" }), h("span", { text: done.length ? done.length + " כבר בעגלה" : "הקישו על העיגול כשהפריט בעגלה" }))];
   const groups = [], known = new Set();
   for (const c of S.catalog.categories) {
     known.add(c.id);
@@ -818,7 +881,7 @@ function when(t) {
   if (n === 1) return "אתמול " + hm;
   return new Date(t).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" }) + " " + hm;
 }
-const EV_LABEL = { added: "נוסף לרשימה", changed: "הכמות שונתה", bought: "נקנה", unbought: "הוחזר לרשימה", removed: "הוסר בלי לקנות" };
+const EV_LABEL = { added: "נוסף לרשימה", changed: "הכמות שונתה", bought: "נקנה", unbought: "הוחזר לרשימה", removed: "הוסר בלי לקנות", started: "התחלת קניות", finished: "סיום קניות" };
 function loadHist() {
   S.histLoading = true;
   Store.loadHistory().then(h => { S.hist = h; }, () => { S.hist = []; S.histErr = true; }).finally(() => { S.histLoading = false; render(); });
@@ -838,7 +901,11 @@ function sumQty(list) {
 }
 function who(id) { return id ? (S.names[id] || "") : ""; }
 function evRow(e, showName) {
-  const parts = [EV_LABEL[e.type] || e.type, e.qty != null && e.unit && e.type !== "removed" && e.type !== "unbought" ? fmt(e.qty, e.unit) : null, who(e.by)].filter(Boolean);
+  const trip = e.type === "started" || e.type === "finished";
+  const parts = [EV_LABEL[e.type] || e.type, trip ? (e.type === "finished" ? (e.qty ? "לא נקנו " + e.qty : "הכול נקנה") : null) : e.qty != null && e.unit && e.type !== "removed" && e.type !== "unbought" ? fmt(e.qty, e.unit) : null, who(e.by)].filter(Boolean);
+  if (trip) return h("li", {}, h("div", { class: "srow" },
+    h("span", { class: "row-text" }, h("span", { class: "name", text: parts.shift() }), h("span", { class: "meta", text: parts.join(" · ") })),
+    h("span", { class: "ev-when", text: when(e.at) })));
   return h("li", {}, h("div", { class: "srow" },
     h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: showName ? e.name : parts.shift() }), h("span", { class: "meta", text: parts.join(" · ") })),
     h("span", { class: "ev-when", text: when(e.at) })));
@@ -875,8 +942,9 @@ function statsView() {
   }
 
   // Overview
-  const trips = new Set(bought.map(e => dayStart(e.at))).size;
+  const trips = Math.max(evs.filter(e => e.type === "finished").length, new Set(bought.map(e => dayStart(e.at))).size);
   const added = evs.filter(e => e.type === "added");
+
   // Time from being added to being bought, per purchase that has an "added" before it
   const waits = [];
   bought.forEach(b => { const a = evs.filter(e => e.type === "added" && e.item === b.item && e.at <= b.at).sort((x, y) => y.at - x.at)[0]; if (a) waits.push(b.at - a.at); });
@@ -1046,6 +1114,17 @@ function catalogView() {
     h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addCategory(); } },
       h("input", { id: "new-cat", placeholder: "למשל: קפואים", dir: "auto", value: draft("new-cat"), autocomplete: "off", "aria-label": "שם קטגוריה חדשה", oninput: (e) => (S.drafts["new-cat"] = e.target.value) }),
       h("button", { class: "btn small primary", type: "submit" }, "הוספת קטגוריה"))));
+  out.push(h("form", { class: "cat-card wa-set", onsubmit: (e) => {
+      e.preventDefault(); const v = draft("wa-num").trim(), n = normPhone(v);
+      if (v && !n) { toast("המספר לא נראה תקין"); return; }
+      try { if (n) localStorage.setItem("basket-wa", v); else localStorage.removeItem("basket-wa"); } catch (err) {}
+      toast(n ? "נשמר. ההודעות יישלחו ל-" + v : "נמחק. וואטסאפ ישאל למי לשלוח"); render();
+    } },
+    h("strong", { text: "וואטסאפ להתחלתי / סיימתי" }),
+    h("span", { class: "intro", text: "למי לשלוח את ההודעה מהטלפון הזה. בלי מספר, וואטסאפ ישאל לאיזה צ׳אט." }),
+    h("div", { class: "row-line" },
+      h("input", { id: "wa-num", type: "tel", dir: "ltr", inputmode: "tel", autocomplete: "tel", placeholder: "050-1234567", value: S.drafts["wa-num"] != null ? S.drafts["wa-num"] : waNumber(), oninput: (e) => (S.drafts["wa-num"] = e.target.value) }),
+      h("button", { class: "btn small primary", type: "submit" }, "שמירה"))));
   if (Store.fb && S.myId) out.push(h("div", { class: "cat-card account" },
     h("span", { text: "מחובר/ת בתור " + (S.names[S.myId] ? S.names[S.myId] + " · " : "") + (S.me || "") }),
     h("button", { class: "btn small", onclick: () => Store.auth.signOut() }, "התנתקות")));
