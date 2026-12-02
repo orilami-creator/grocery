@@ -9,6 +9,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | `index.html` | The whole app: markup, styles and script in one file. No build step. |
 | `firebase-config.js` | The Firebase settings for the shared list (`null` = this phone only). |
 | `firestore.rules` | Security rules for Firestore: only your two emails get in. |
+| `apple-touch-icon.png`, `icon-512.png` | The home screen icon. |
 | `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
@@ -45,7 +46,7 @@ Setup, once:
 
 The config values are not secret: access is controlled by the rules in step 4.
 
-How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per list item), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL).
+How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per list item), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL), `history/<id>` (`{ type, item, name, qty, unit, by, at }`, one per added / changed / bought / unbought / removed, for the נתונים tab).
 
 The first phone to connect starts the shared catalog from its own saved catalog and moves its list into the shared list. When `catalog.json`'s `version` goes up, the shared catalog gets the new items the same way a saved one does.
 

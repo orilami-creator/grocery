@@ -12,6 +12,8 @@
 </head>
 <body>
 <title>הסל שלנו</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;600&display=swap">
@@ -55,7 +57,7 @@ header.top .wrap { padding-block: 14px 10px; display: grid; gap: 12px; }
 .sync.live i { background: var(--accent); }
 .sync.warn i { background: var(--danger); }
 
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--sunk); padding: 4px; border-radius: 12px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--sunk); padding: 4px; border-radius: 12px; }
 .tabs button { border: 0; background: transparent; padding: 8px 6px; border-radius: 9px; font-weight: 600; font-size: .95rem; color: var(--muted); display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
 .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .count { font-size: .75rem; background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 7px; font-variant-numeric: tabular-nums; }
@@ -86,6 +88,18 @@ ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); b
 .swipe-del { direction: ltr; position: absolute; inset-block: 0; right: 0; width: 100%; display: flex; align-items: center; justify-content: flex-end; padding-inline: 0 22px; border: 0; background: var(--danger); color: #1E1E21; font-weight: 600; font-size: .95rem; }
 .swipe-del span { width: 64px; text-align: center; }
 .row.leaving { transition: max-height .2s ease .12s, opacity .2s ease .12s; max-height: 0 !important; opacity: 0; border-top-width: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 99px; padding: 7px 14px; font-weight: 600; font-size: .88rem; }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tiles3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 10px; display: grid; gap: 2px; text-align: center; }
+.stat b { font-family: var(--f-display); font-size: 1.6rem; font-weight: 600; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .78rem; color: var(--muted); }
+.srow { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); width: 100%; border-inline: 0; border-bottom: 0; background: transparent; text-align: start; }
+li:first-child > .srow { border-top: 0; }
+.srow .row-text { flex: 1; }
+.srow .num { font-family: var(--f-display); font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-when { font-size: .78rem; color: var(--muted); white-space: nowrap; }
 .list-actions { display: flex; justify-content: center; padding-top: 6px; }
 .row:first-child { border-top: 0; }
 .check { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
@@ -202,6 +216,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
       <button role="tab" id="tab-list" data-view="list" aria-selected="true">רשימה <span class="count" id="count" hidden>0</span></button>
       <button role="tab" id="tab-add" data-view="add" aria-selected="false">הוספה</button>
       <button role="tab" id="tab-catalog" data-view="catalog" aria-selected="false">קטלוג</button>
+      <button role="tab" id="tab-stats" data-view="stats" aria-selected="false">נתונים</button>
     </nav>
   </div>
 </header>
@@ -233,6 +248,7 @@ const S = {
   catalog: { categories: [] }, list: {},
   view: "list", filter: "all", q: "", sheet: null, confirm: null, drafts: {}, uploading: null,
   myId: null, names: {}, me: null, notice: null,
+  hist: null, histLoading: false, statRange: 30, statItem: null,
   signup: false, authErr: null, authBusy: false, pendingName: "",
 };
 
@@ -281,8 +297,10 @@ function toast(msg, action) {
 /* Remove list entries, with an undo in the toast. */
 function removeEntries(ids, msg) {
   const saved = ids.map(id => [id, S.list[id]]).filter(([, v]) => v);
+  // Bought items leaving the list are not news; items removed before buying are.
+  const evs = saved.filter(([, v]) => !v.done).map(([id, v]) => Store.logEvent("removed", { ...v, id }));
   saved.forEach(([id]) => Store.removeItem(id).catch(() => {}));
-  toast(msg, { label: "ביטול", run: () => saved.forEach(([id, v]) => Store.setItem(id, v).catch(() => {})) });
+  toast(msg, { label: "ביטול", run: () => { Store.unlogEvents(evs); saved.forEach(([id, v]) => Store.setItem(id, v).catch(() => {})); } });
 }
 function clearAll() {
   if (!armed("clear-all")) return arm("clear-all");
@@ -550,6 +568,28 @@ const Store = {
       throw e;
     });
   },
+  /* History of what happened to list items, for the נתונים tab. */
+  logEvent(type, e) {
+    const at = Date.now();
+    const ev = { type, item: e.itemId || e.id, name: e.name, cat: e.cat || null, catName: e.catName || null, qty: e.qty == null ? null : e.qty, unit: e.unit || null, by: S.myId || null, at };
+    const id = "h" + at.toString(36) + Math.random().toString(36).slice(2, 7);
+    if (this.db) this.db.doc("history/" + id).set(ev).catch(() => {});
+    else { const all = this.localHistory(); all.push({ id, ...ev }); try { localStorage.setItem("basket-history", JSON.stringify(all.slice(-5000))); } catch (err) {} }
+    if (S.hist) S.hist.push({ id, ...ev });
+    return id;
+  },
+  unlogEvents(ids) {
+    if (!ids.length) return;
+    if (this.db) ids.forEach(id => this.db.doc("history/" + id).delete().catch(() => {}));
+    else { const keep = this.localHistory().filter(x => !ids.includes(x.id)); try { localStorage.setItem("basket-history", JSON.stringify(keep)); } catch (err) {} }
+    if (S.hist) S.hist = S.hist.filter(x => !ids.includes(x.id));
+  },
+  localHistory() { try { const a = JSON.parse(localStorage.getItem("basket-history") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
+  async loadHistory() {
+    if (this.fb) { const s = await this.fs.collection("history").get(); return s.docs.map(d => ({ id: d.id, ...d.data() })); }
+    if (this.db) return [];
+    return this.localHistory();
+  },
   setItem(id, data) {
     if (this.db) return this.serial("list/" + id, () => this.db.doc("list/" + id).set(data));
     S.list[id] = data; this.saveLocal(); render(); return Promise.resolve();
@@ -614,6 +654,7 @@ function view() {
   if (!(S.catLoaded && S.listLoaded)) { if (S.error) return out; out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
   if (S.view === "list") out.push(...listView());
   else if (S.view === "add") out.push(...addView());
+  else if (S.view === "stats") out.push(...statsView());
   else out.push(...catalogView());
   return out;
 }
@@ -758,6 +799,107 @@ function addView() {
   return out;
 }
 
+/* ---------- נתונים: statistics from the history ---------- */
+const DAY = 864e5;
+const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function daysAgo(t) {
+  const n = Math.round((dayStart(Date.now()) - dayStart(t)) / DAY);
+  return n <= 0 ? "היום" : n === 1 ? "אתמול" : "לפני " + n + " ימים";
+}
+function when(t) {
+  const hm = new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+  const n = Math.round((dayStart(Date.now()) - dayStart(t)) / DAY);
+  if (n === 0) return "היום " + hm;
+  if (n === 1) return "אתמול " + hm;
+  return new Date(t).toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" }) + " " + hm;
+}
+const EV_LABEL = { added: "נוסף לרשימה", changed: "הכמות שונתה", bought: "נקנה", unbought: "הוחזר לרשימה", removed: "הוסר בלי לקנות" };
+function loadHist() {
+  S.histLoading = true;
+  Store.loadHistory().then(h => { S.hist = h; }, () => { S.hist = []; S.histErr = true; }).finally(() => { S.histLoading = false; render(); });
+}
+/* Purchases that stuck: a "bought" later undone by "unbought" doesn't count. */
+function purchases(evs) {
+  const stacks = {}, out = [];
+  evs.slice().sort((a, b) => a.at - b.at).forEach(e => {
+    if (e.type === "bought") { (stacks[e.item] = stacks[e.item] || []).push(e); out.push(e); }
+    else if (e.type === "unbought" && stacks[e.item] && stacks[e.item].length) { const b = stacks[e.item].pop(); out.splice(out.indexOf(b), 1); }
+  });
+  return out;
+}
+function sumQty(list) {
+  const by = {}; list.forEach(e => { if (e.qty != null && e.unit) by[e.unit] = (by[e.unit] || 0) + e.qty; });
+  return Object.entries(by).map(([u, q]) => fmt(Math.round(q * 100) / 100, u)).join(" + ");
+}
+function who(id) { return id ? (S.names[id] || "") : ""; }
+function evRow(e, showName) {
+  const parts = [EV_LABEL[e.type] || e.type, e.qty != null && e.unit && e.type !== "removed" && e.type !== "unbought" ? fmt(e.qty, e.unit) : null, who(e.by)].filter(Boolean);
+  return h("li", {}, h("div", { class: "srow" },
+    h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: showName ? e.name : parts.shift() }), h("span", { class: "meta", text: parts.join(" · ") })),
+    h("span", { class: "ev-when", text: when(e.at) })));
+}
+function statsView() {
+  if (!S.hist) { if (!S.histLoading) loadHist(); return [h("div", { class: "empty" }, h("h2", { text: "טוען נתונים" }))]; }
+  const out = [];
+  out.push(h("div", { class: "chips", role: "group", "aria-label": "טווח זמן" },
+    [[7, "שבוע"], [30, "30 יום"], [90, "3 חודשים"], [0, "הכול"]].map(([d, l]) =>
+      h("button", { "aria-pressed": String(S.statRange === d), onclick: () => { S.statRange = d; render(); } }, l))));
+  const from = S.statRange ? dayStart(Date.now()) - (S.statRange - 1) * DAY : 0;
+  const evs = S.hist.filter(e => e && e.at >= from);
+  if (S.histErr) out.push(h("div", { class: "banner warn" }, "לא הצלחנו לטעון את הנתונים. נסו שוב כשיש אינטרנט."));
+  if (!evs.length) {
+    out.push(h("div", { class: "empty" }, h("h2", { text: S.hist.length ? "אין נתונים בטווח הזה" : "עוד אין נתונים" }),
+      h("p", { text: "מעכשיו כל הוספה לרשימה, קנייה ומחיקה נרשמות כאן, עם התאריך, הכמות ומי עשה את זה." })));
+    return out;
+  }
+  const bought = purchases(evs);
+
+  // One item's story
+  if (S.statItem) {
+    const mine = evs.filter(e => e.item === S.statItem).sort((a, b) => b.at - a.at);
+    const pb = bought.filter(e => e.item === S.statItem).sort((a, b) => a.at - b.at);
+    const name = mine.length ? mine[0].name : "";
+    out.push(h("div", { class: "summary" }, h("strong", { dir: "auto", text: name }), h("button", { class: "btn small", onclick: () => { S.statItem = null; render(); } }, "חזרה")));
+    const gap = pb.length > 1 ? Math.round((pb[pb.length - 1].at - pb[0].at) / DAY / (pb.length - 1)) : null;
+    out.push(h("div", { class: "tiles3" },
+      h("div", { class: "stat" }, h("b", { text: String(pb.length) }), h("span", { text: pb.length === 1 ? "קנייה" : "קניות" })),
+      h("div", { class: "stat" }, h("b", { text: sumQty(pb) || "–" }), h("span", { text: "סך הכול" })),
+      h("div", { class: "stat" }, h("b", { text: gap != null ? String(gap) : "–" }), h("span", { text: "ימים בין קניות, בממוצע" }))));
+    out.push(h("section", { class: "group" }, h("h2", { text: "מה קרה" }), h("ul", { class: "rows" }, mine.map(e => evRow(e, false)))));
+    return out;
+  }
+
+  // Overview
+  const trips = new Set(bought.map(e => dayStart(e.at))).size;
+  const added = evs.filter(e => e.type === "added");
+  // Time from being added to being bought, per purchase that has an "added" before it
+  const waits = [];
+  bought.forEach(b => { const a = evs.filter(e => e.type === "added" && e.item === b.item && e.at <= b.at).sort((x, y) => y.at - x.at)[0]; if (a) waits.push(b.at - a.at); });
+  const avgWait = waits.length ? waits.reduce((x, y) => x + y, 0) / waits.length : null;
+  const inHours = avgWait != null && avgWait < DAY;
+  const waitText = avgWait == null ? "–" : inHours ? String(Math.max(1, Math.round(avgWait / 36e5))) : String(Math.round(avgWait / DAY * 10) / 10);
+  out.push(h("div", { class: "tiles3" },
+    h("div", { class: "stat" }, h("b", { text: String(bought.length) }), h("span", { text: "פריטים נקנו" })),
+    h("div", { class: "stat" }, h("b", { text: String(trips) }), h("span", { text: "ימי קניות" })),
+    h("div", { class: "stat" }, h("b", { text: waitText }), h("span", { text: (inHours ? "שעות" : "ימים") + " מהוספה ועד קנייה, בממוצע" }))));
+
+  const byItem = {};
+  bought.forEach(e => { (byItem[e.item] = byItem[e.item] || []).push(e); });
+  const top = Object.values(byItem).map(list => {
+    list.sort((a, b) => a.at - b.at);
+    return { item: list[0].item, name: list[list.length - 1].name, n: list.length, total: sumQty(list), last: list[list.length - 1].at };
+  }).sort((a, b) => b.n - a.n || b.last - a.last);
+  if (top.length) out.push(h("section", { class: "group" }, h("h2", { text: "מה הכי נקנה" }),
+    h("ul", { class: "rows" }, top.slice(0, 15).map(t => h("li", {}, h("button", { class: "srow", onclick: () => { S.statItem = t.item; render(); window.scrollTo(0, 0); }, "aria-label": "פרטים על " + t.name },
+      h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: t.name }), h("span", { class: "meta", text: [t.total, "נקנה לאחרונה " + daysAgo(t.last)].filter(Boolean).join(" · ") })),
+      h("span", { class: "num", text: t.n === 1 ? "פעם אחת" : t.n + " פעמים" })))))));
+  const removed = evs.filter(e => e.type === "removed");
+  if (added.length) out.push(h("p", { class: "intro", text: "נוספו לרשימה " + added.length + " פריטים" + (removed.length ? ", ו-" + removed.length + " מהם הוסרו בלי שנקנו." : ".") }));
+  const recent = evs.slice().sort((a, b) => b.at - a.at).slice(0, 40);
+  out.push(h("section", { class: "group" }, h("h2", { text: "פעילות אחרונה" }), h("ul", { class: "rows" }, recent.map(e => evRow(e, true)))));
+  return out;
+}
+
 function field(id, label, type, auto) {
   return h("label", { for: id }, label,
     h("input", { id, type, dir: type === "text" ? "auto" : "ltr", autocomplete: auto, value: draft(id), required: true, oninput: (e) => (S.drafts[id] = e.target.value) }));
@@ -861,9 +1003,12 @@ function catalogView() {
 }
 
 /* ---------- actions ---------- */
-function go(v) { S.view = v; S.confirm = null; render(); window.scrollTo(0, 0); }
+function go(v) { S.view = v; S.confirm = null; if (v === "stats") { S.hist = null; S.statItem = null; } render(); window.scrollTo(0, 0); }
 function clean(e) { const { id, ...rest } = e; return rest; }
-function toggle(e) { Store.setItem(e.id, { ...clean(e), done: !e.done }).catch(() => {}); }
+function toggle(e) {
+  Store.logEvent(e.done ? "unbought" : "bought", e);
+  Store.setItem(e.id, { ...clean(e), done: !e.done, boughtAt: e.done ? null : Date.now() }).catch(() => {});
+}
 function clearDone() {
   if (!armed("clear")) return arm("clear");
   S.confirm = null;
@@ -937,6 +1082,8 @@ function saveSheet() {
   const s = S.sheet, prev = S.list[s.id];
   const data = { itemId: s.id, name: s.name, cat: s.cat, catName: s.catName, qty: s.qty, unit: s.unit, note: s.note.trim(), done: prev ? !!prev.done : false, by: prev ? (prev.by || null) : (S.myId || null), at: prev ? (prev.at || Date.now()) : Date.now() };
   if (s.free && s.photo) data.photo = s.photo;
+  if (!prev) Store.logEvent("added", { ...data, id: s.id });
+  else if (prev.qty !== data.qty || prev.unit !== data.unit) Store.logEvent("changed", { ...data, id: s.id });
   Store.setItem(s.id, data).then(() => {}, () => {});
   toast((prev ? "עודכן: " : "נוסף: ") + s.name + ", " + fmt(s.qty, s.unit));
   closeSheet();
@@ -944,7 +1091,8 @@ function saveSheet() {
 function removeFromSheet() {
   const s = S.sheet;
   if (!armed("sheet-remove")) { S.confirm = "sheet-remove"; renderSheet(); return; }
-  Store.removeItem(s.id).catch(() => {}); toast("הוסר: " + s.name); S.confirm = null; closeSheet();
+  S.confirm = null; closeSheet();
+  removeEntries([s.id], "הוסר: " + s.name);
 }
 function renderSheet(focus) {
   const root = $("#sheet-root"), s = S.sheet;
