@@ -753,11 +753,12 @@ function normPhone(v) {
   if (d.startsWith("0")) d = "972" + d.slice(1); // Israeli local number → international
   return d.length >= 9 ? d : "";
 }
-/* Opens WhatsApp with the message ready; you tap Send. Must run inside the tap itself. */
+/* Opens the WhatsApp app with the message ready; you tap Send.
+   The whatsapp:// link goes straight to the app: no browser window is left behind,
+   so coming back lands on the list. Must run inside the tap itself. */
 function openWhatsApp(text) {
   const n = normPhone(waNumber());
-  const a = h("a", { href: "https://wa.me/" + n + "?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener" });
-  document.body.append(a); a.click(); a.remove();
+  window.location.href = "whatsapp://send?" + (n ? "phone=" + n + "&" : "") + "text=" + encodeURIComponent(text);
 }
 const hhmm = (t) => new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 function startTrip() {
@@ -771,6 +772,7 @@ function finishTrip() {
   if (got.length) lines.push("קניתי " + (got.length === 1 ? "פריט אחד" : got.length + " פריטים") + ".");
   if (missing.length) { lines.push("", "לא קניתי:"); missing.sort((a, b) => a.name.localeCompare(b.name, "he")).forEach(e => lines.push("• " + e.name + " (" + fmt(e.qty, e.unit) + ")")); }
   else lines.push("הכול נקנה!");
+  if (S.view !== "list") go("list");
   openWhatsApp(lines.join("\n"));
   Store.setTrip({ active: false, by: S.myId || null, startedAt: S.trip && S.trip.startedAt || null, finishedAt: Date.now(), missing: missing.map(e => e.name) });
   Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null });
