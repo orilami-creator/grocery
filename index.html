@@ -108,6 +108,17 @@ li:first-child > .srow { border-top: 0; }
 .trip .t-text { display: grid; gap: 2px; flex: 1; min-width: 12em; }
 .trip .t-text strong { font-family: var(--f-display); font-weight: 600; }
 .trip .t-text span { font-size: .85rem; color: var(--muted); }
+.trip .news { flex-basis: 100%; display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.trip .news button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: start; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--bg); color: var(--ink); font-weight: 500; }
+.trip .news button::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.trip .news .q { margin-inline-start: auto; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.badge { display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: .72rem; font-weight: 700; vertical-align: 2px; }
+.row.flash .row-inner { animation: flash 1.2s ease; }
+@keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: var(--surface); } }
+@media (prefers-reduced-motion: reduce) { .row.flash .row-inner { animation: none; } }
+.seg { display: flex; gap: 6px; }
+.seg button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 99px; padding: 6px 14px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .wa-set { display: grid; gap: 8px; }
 .wa-set .row-line { display: flex; gap: 8px; }
 .wa-set input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; }
@@ -260,7 +271,7 @@ const S = {
   mode: "loading", catLoaded: false, listLoaded: false, stale: false, error: null,
   catalog: { categories: [] }, list: {},
   view: "list", filter: "all", q: "", sheet: null, confirm: null, drafts: {}, uploading: null,
-  myId: null, names: {}, me: null, notice: null,
+  myId: null, names: {}, genders: {}, me: null, notice: null,
   hist: null, histLoading: false, statRange: 30, statItem: null,
   trip: null, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
   signup: false, authErr: null, authBusy: false, pendingName: "",
@@ -565,7 +576,7 @@ const Store = {
     }, fail));
     keep(this.db.doc("shopping/status").onSnapshot((s) => { S.trip = s.exists ? s.data() : null; render(); }, () => {}));
     if (this.fb) keep(this.db.collection("people").onSnapshot((s) => {
-      s.docs.forEach(d => { const n = d.data().name; S.names[d.id] = typeof n === "string" ? n : ""; }); render();
+      s.docs.forEach(d => { const v = d.data(); S.names[d.id] = typeof v.name === "string" ? v.name : ""; S.genders[d.id] = v.g === "f" || v.g === "m" ? v.g : null; }); render();
     }, () => {}));
   },
   async loadNames() {
@@ -689,13 +700,14 @@ function byline(v) {
 }
 function listRow(e) {
   const meta = [e.note, byline(e)].filter(Boolean).join(" · ");
-  const li = h("li", { class: "row" + (e.done ? " done" : "") },
+  const isNew = !e.done && addedDuringTrip().some(x => x.id === e.id);
+  const li = h("li", { class: "row" + (e.done ? " done" : ""), "data-id": e.id },
     h("button", { class: "swipe-del", tabindex: "-1", "aria-hidden": "true", onclick: () => swipeDelete(li, e) }, h("span", { text: "מחיקה" })),
     h("div", { class: "row-inner" },
     h("button", { class: "check", "aria-pressed": String(!!e.done), "aria-label": (e.done ? "החזר לרשימה: " : "סמן שנקנה: ") + e.name, onclick: () => toggle(e) }, h("span", { html: CHECK_SVG })),
     h("button", { class: "row-main", onclick: () => openSheet(e.id), "aria-label": "עריכת " + e.name },
       img(photoFor(e.id, e), "thumb"),
-      h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: e.name }), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
+      h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto" }, e.name, isNew ? h("span", { class: "badge", text: "חדש" }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
       h("span", { class: "qty", text: fmt(e.qty, e.unit) }))));
   enableSwipe(li, e);
   return li;
@@ -777,11 +789,33 @@ function finishTrip() {
   Store.setTrip({ active: false, by: S.myId || null, startedAt: S.trip && S.trip.startedAt || null, finishedAt: Date.now(), missing: missing.map(e => e.name) });
   Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null });
 }
+/* While I'm shopping: items someone else added after I started, still not bought. */
+function addedDuringTrip() {
+  const t = S.trip;
+  if (!t || !t.active || !S.myId || t.by !== S.myId) return [];
+  return Object.entries(S.list).map(([id, v]) => ({ ...v, id }))
+    .filter(e => !e.done && e.by && e.by !== S.myId && (e.at || 0) >= t.startedAt)
+    .sort((a, b) => b.at - a.at);
+}
+function addedText(e) {
+  const n = who(e.by) || "מישהו", g = S.genders[e.by];
+  return g === "f" ? n + " הוסיפה " + e.name : g === "m" ? n + " הוסיף " + e.name : e.name + " · נוסף על ידי " + n;
+}
+function showRow(id) {
+  const li = document.querySelector('.row[data-id="' + CSS.escape(id) + '"]'); if (!li) return;
+  li.scrollIntoView({ behavior: "smooth", block: "center" });
+  li.classList.remove("flash"); li.offsetWidth; li.classList.add("flash");
+}
 function tripBar() {
   const t = S.trip, name = t ? who(t.by) : "";
-  if (t && t.active) return h("div", { class: "trip on" },
-    h("div", { class: "t-text" }, h("strong", { text: name ? name + " בקניות" : "בקניות עכשיו" }), h("span", { text: "מ-" + hhmm(t.startedAt) })),
-    h("button", { class: "btn primary", onclick: finishTrip }, "סיימתי"));
+  if (t && t.active) {
+    const news = addedDuringTrip();
+    return h("div", { class: "trip on" },
+      h("div", { class: "t-text" }, h("strong", { text: name ? name + " בקניות" : "בקניות עכשיו" }), h("span", { text: "מ-" + hhmm(t.startedAt) })),
+      h("button", { class: "btn primary", onclick: finishTrip }, "סיימתי"),
+      news.length ? h("ul", { class: "news", "aria-live": "polite" }, news.map(e => h("li", {},
+        h("button", { onclick: () => showRow(e.id) }, h("span", { dir: "auto", text: addedText(e) }), h("span", { class: "q", text: fmt(e.qty, e.unit) }))))) : null);
+  }
   const recent = t && t.finishedAt && Date.now() - t.finishedAt < 6 * 36e5;
   return h("div", { class: "trip" },
     h("div", { class: "t-text" },
@@ -1127,7 +1161,13 @@ function catalogView() {
       h("button", { class: "btn small primary", type: "submit" }, "שמירה"))));
   if (Store.fb && S.myId) out.push(h("div", { class: "cat-card account" },
     h("span", { text: "מחובר/ת בתור " + (S.names[S.myId] ? S.names[S.myId] + " · " : "") + (S.me || "") }),
-    h("button", { class: "btn small", onclick: () => Store.auth.signOut() }, "התנתקות")));
+    h("button", { class: "btn small", onclick: () => Store.auth.signOut() }, "התנתקות"),
+    h("div", { class: "seg", role: "group", "aria-label": "איך לכתוב עליך" },
+      h("span", { class: "intro", style: "align-self:center", text: "כשאני מוסיף/ה פריט, לכתוב:" }),
+      [["m", "הוסיף"], ["f", "הוסיפה"]].map(([g, l]) => h("button", { "aria-pressed": String(S.genders[S.myId] === g), onclick: () => {
+        S.genders[S.myId] = g; render();
+        Store.fs.doc("people/" + S.myId).set({ name: S.names[S.myId] || "", g }).catch(() => {});
+      } }, l)))));
   return out;
 }
 
