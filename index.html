@@ -79,7 +79,14 @@ section.group { display: grid; gap: 8px; }
 .cat-items li.sec + li { border-top: 0; }
 
 ul.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.row { position: relative; overflow: hidden; border-top: 1px solid var(--line); }
+/* Swipe right-to-left to delete: the row slides over a red delete button. */
+.row-inner { position: relative; z-index: 1; display: flex; align-items: stretch; background: var(--surface); touch-action: pan-y; transition: transform .22s ease; will-change: transform; }
+.row-inner.dragging { transition: none; }
+.swipe-del { direction: ltr; position: absolute; inset-block: 0; right: 0; width: 100%; display: flex; align-items: center; justify-content: flex-end; padding-inline: 0 22px; border: 0; background: var(--danger); color: #1E1E21; font-weight: 600; font-size: .95rem; }
+.swipe-del span { width: 64px; text-align: center; }
+.row.leaving { transition: max-height .2s ease .12s, opacity .2s ease .12s; max-height: 0 !important; opacity: 0; border-top-width: 0; }
+.list-actions { display: flex; justify-content: center; padding-top: 6px; }
 .row:first-child { border-top: 0; }
 .check { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
 .check span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; transition: background .15s, border-color .15s; }
@@ -175,7 +182,9 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .sheet-actions { display: flex; gap: 8px; }
 .sheet-actions .primary { flex: 1; }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+.toast[hidden] { display: none; }
+.toast button { border: 0; background: none; color: var(--accent-ink); font-weight: 700; text-decoration: underline; padding: 4px 2px; }
+.toast { display: flex; align-items: center; gap: 12px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
 
 @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
@@ -263,9 +272,23 @@ function img(id, cls) {
   return el;
 }
 let toastTimer;
-function toast(msg) {
-  const t = $("#toast"); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2600);
+function toast(msg, action) {
+  const t = $("#toast"); t.textContent = ""; t.append(h("span", { text: msg }));
+  if (action) t.append(h("button", { onclick: () => { t.hidden = true; action.run(); } }, action.label));
+  t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), action ? 5000 : 2600);
+}
+/* Remove list entries, with an undo in the toast. */
+function removeEntries(ids, msg) {
+  const saved = ids.map(id => [id, S.list[id]]).filter(([, v]) => v);
+  saved.forEach(([id]) => Store.removeItem(id).catch(() => {}));
+  toast(msg, { label: "ביטול", run: () => saved.forEach(([id, v]) => Store.setItem(id, v).catch(() => {})) });
+}
+function clearAll() {
+  if (!armed("clear-all")) return arm("clear-all");
+  S.confirm = null;
+  const ids = Object.keys(S.list);
+  removeEntries(ids, ids.length === 1 ? "הרשימה נוקתה" : "נמחקו " + ids.length + " פריטים");
 }
 let confirmTimer;
 function arm(key) { S.confirm = key; clearTimeout(confirmTimer); confirmTimer = setTimeout(() => { S.confirm = null; render(); renderSheet(); }, 3500); render(); }
@@ -602,12 +625,61 @@ function byline(v) {
 }
 function listRow(e) {
   const meta = [e.note, byline(e)].filter(Boolean).join(" · ");
-  return h("li", { class: "row" + (e.done ? " done" : "") },
+  const li = h("li", { class: "row" + (e.done ? " done" : "") },
+    h("button", { class: "swipe-del", tabindex: "-1", "aria-hidden": "true", onclick: () => swipeDelete(li, e) }, h("span", { text: "מחיקה" })),
+    h("div", { class: "row-inner" },
     h("button", { class: "check", "aria-pressed": String(!!e.done), "aria-label": (e.done ? "החזר לרשימה: " : "סמן שנקנה: ") + e.name, onclick: () => toggle(e) }, h("span", { html: CHECK_SVG })),
     h("button", { class: "row-main", onclick: () => openSheet(e.id), "aria-label": "עריכת " + e.name },
       img(photoFor(e.id, e), "thumb"),
       h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: e.name }), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
-      h("span", { class: "qty", text: fmt(e.qty, e.unit) })));
+      h("span", { class: "qty", text: fmt(e.qty, e.unit) }))));
+  enableSwipe(li, e);
+  return li;
+}
+const OPEN_AT = -88;
+let openRow = null;
+function swipeDelete(li, e) {
+  const inner = li.querySelector(".row-inner");
+  inner.style.transform = "translateX(-100%)";
+  li.style.maxHeight = li.offsetHeight + "px"; li.offsetHeight; li.classList.add("leaving");
+  openRow = null;
+  setTimeout(() => removeEntries([e.id], "הוסר: " + e.name), 260);
+}
+function enableSwipe(li, e) {
+  const inner = li.querySelector(".row-inner");
+  let x0 = 0, y0 = 0, base = 0, tx = 0, mode = null, id = null, moved = false;
+  const set = (v) => { tx = v; inner.style.transform = v ? "translateX(" + v + "px)" : ""; };
+  const close = () => { inner.classList.remove("dragging"); set(0); if (openRow === li) openRow = null; };
+  li._close = close;
+  inner.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (openRow && openRow !== li && openRow._close) openRow._close();
+    x0 = ev.clientX; y0 = ev.clientY; base = tx; mode = null; id = ev.pointerId; moved = false;
+  });
+  inner.addEventListener("pointermove", (ev) => {
+    if (ev.pointerId !== id) return;
+    const dx = ev.clientX - x0, dy = ev.clientY - y0;
+    if (!mode) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "swipe"; moved = true; inner.classList.add("dragging"); try { inner.setPointerCapture(id); } catch (err) {} }
+      else if (Math.abs(dy) > 8) { mode = "scroll"; }
+    }
+    if (mode === "swipe") { ev.preventDefault(); set(Math.min(0, Math.max(-li.offsetWidth, base + dx))); }
+  });
+  const end = (ev) => {
+    if (ev.pointerId !== id) return; id = null;
+    if (mode !== "swipe") return;
+    inner.classList.remove("dragging");
+    if (tx < -li.offsetWidth * 0.55) swipeDelete(li, e);           // long swipe: delete
+    else if (tx < OPEN_AT / 2) { set(OPEN_AT); openRow = li; }        // short swipe: show the delete button
+    else close();
+  };
+  inner.addEventListener("pointerup", end);
+  inner.addEventListener("pointercancel", (ev) => { if (ev.pointerId === id) { id = null; close(); } });
+  // A swipe is not a tap: don't toggle or open the item. A tap on an open row closes it.
+  inner.addEventListener("click", (ev) => {
+    if (moved) { ev.stopPropagation(); ev.preventDefault(); moved = false; return; }
+    if (tx) { ev.stopPropagation(); ev.preventDefault(); close(); }
+  }, true);
 }
 function listView() {
   const entries = Object.entries(S.list).map(([id, v]) => ({ ...v, id }));
@@ -637,6 +709,8 @@ function listView() {
     out.push(h("section", { class: "group" }, h("h2", { text: "בעגלה · " + done.length }), h("ul", { class: "rows" }, done.map(listRow)),
       h("div", {}, h("button", { class: "btn danger small" + (armed("clear") ? " armed" : ""), onclick: clearDone }, armed("clear") ? "הקישו שוב כדי לנקות " + done.length : "ניקוי הפריטים שנקנו"))));
   }
+  out.push(h("div", { class: "list-actions" },
+    h("button", { class: "btn danger" + (armed("clear-all") ? " armed" : ""), onclick: clearAll }, armed("clear-all") ? "הקישו שוב כדי למחוק את כל " + entries.length + " הפריטים" : "מחיקת כל הרשימה")));
   return out;
 }
 
@@ -794,8 +868,7 @@ function clearDone() {
   if (!armed("clear")) return arm("clear");
   S.confirm = null;
   const ids = Object.entries(S.list).filter(([, v]) => v.done).map(([id]) => id);
-  ids.forEach(id => Store.removeItem(id).catch(() => {}));
-  toast(ids.length === 1 ? "פריט אחד נוקה" : ids.length + " פריטים נוקו");
+  removeEntries(ids, ids.length === 1 ? "פריט אחד נוקה" : ids.length + " פריטים נוקו");
 }
 function editCat(fn) { const cat = structuredClone(S.catalog); fn(cat); S.confirm = null; Store.saveCatalog(cat).catch(() => {}); }
 function findIn(cat, id) { for (const c of cat.categories) for (const i of c.items) if (i.id === id) return i; }
