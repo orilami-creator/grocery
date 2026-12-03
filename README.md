@@ -63,6 +63,6 @@ The first phone to connect starts the shared catalog from its own saved catalog 
   - `sections` splits a category into headed parts (ירקות has ירקות and פירות); each item's `sec` names its part.
   - To add items for phones that already saved the catalog: raise `version`, and give the new items (or categories) `since: <new version>`. Their own edits and deletions are kept.
   - To take items out on those phones too, list them in the top-level `removed` as `{ id, since: <new version> }`.
-  - A category's `nameSince: <new version>` renames it; top-level `orderSince: <new version>` applies the file's category order; `wipeSince: <new version>` clears the shared list, history and shopping status once (catalog, names and photos stay).
+  - A category's `nameSince: <new version>` renames it; top-level `orderSince: <new version>` applies the file's category order; `wipeSince: <new version>` clears the shared list, history and shopping status once (catalog, names and photos stay). An item's `nameSince: <v>` renames it and `moveSince: <v>` moves it to the category it's listed under in the file; items already on the list follow (category and name), nothing is removed from the list.
   - `sections` (ירקות/פירות, חלבי/בשרי/פרווה) currently split ירקות and מקרר.
 - list items, keyed by catalog item id (or `f_…` for free-text items): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`

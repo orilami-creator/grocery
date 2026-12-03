@@ -346,7 +346,7 @@ function normalizeCatalog(d) {
     const sections = (Array.isArray(c.sections) ? c.sections : []).map(String).filter(Boolean);
     return {
       id: String(c.id), name: String(c.name || "ללא שם"), open: !!c.open, sections, ...(c.since ? { since: +c.since } : {}), ...(c.nameSince ? { nameSince: +c.nameSince } : {}),
-      items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", sec: sections.includes(i.sec) ? i.sec : null, photo: validPhoto(i.photo), ...(i.since ? { since: +i.since } : {}) })),
+      items: (Array.isArray(c.items) ? c.items : []).filter(i => i && i.id).map(i => ({ id: String(i.id), name: String(i.name || ""), unit: UNITS[i.unit] ? i.unit : "pcs", sec: sections.includes(i.sec) ? i.sec : null, photo: validPhoto(i.photo), ...(i.since ? { since: +i.since } : {}), ...(i.nameSince ? { nameSince: +i.nameSince } : {}), ...(i.moveSince ? { moveSince: +i.moveSince } : {}) })),
     };
   }) };
 }
@@ -372,7 +372,16 @@ function mergeCatalog(mine, file) {
     const newSections = fc.sections.length && !c.sections.length;
     if (newSections) c.sections = fc.sections.slice();
     fc.items.forEach((fi, n) => {
-      const mineItem = findIn(out, fi.id);
+      let mineItem = findIn(out, fi.id);
+      const v0 = mine.version || 0;
+      if (mineItem && (fi.moveSince || 0) > v0 && !c.items.includes(mineItem)) {
+        // catalog.json moved this item to another category: take it out of its old one, place it here
+        out.categories.forEach(k => { k.items = k.items.filter(x => x !== mineItem); });
+        const prev = fc.items.slice(0, n).reverse().find(p => c.items.some(x => x.id === p.id));
+        c.items.splice(prev ? c.items.findIndex(x => x.id === prev.id) + 1 : c.items.length, 0, mineItem);
+        mineItem.sec = fi.sec && c.sections.includes(fi.sec) ? fi.sec : null;
+      }
+      if (mineItem && (fi.nameSince || 0) > v0) mineItem.name = fi.name; // renamed in catalog.json
       if (mineItem) { if (fi.sec && !mineItem.sec && c.sections.includes(fi.sec)) mineItem.sec = fi.sec; return; }
       if ((fi.since || 0) <= (mine.version || 0) || have.has(fi.id)) return;
       // Place the new item after the item it follows in catalog.json.
@@ -393,6 +402,7 @@ function mergeCatalog(mine, file) {
     out.categories = out.categories.map((c, n) => [c, n]).sort((a, b) => (pos.has(a[0].id) ? pos.get(a[0].id) : 1e6 + a[1]) - (pos.has(b[0].id) ? pos.get(b[0].id) : 1e6 + b[1])).map(x => x[0]);
   }
   delete out.orderSince; delete out.wipeSince;
+  out.categories.forEach(k => k.items.forEach(i => { delete i.nameSince; delete i.moveSince; }));
   out.version = file.version;
   return out;
 }
@@ -534,7 +544,7 @@ const Store = {
     S.mode = "db"; S.myId = u.uid; S.me = u.email; this.db = this.fs; this.assets = CloudPhotos;
     const name = (S.pendingName || "").trim(); S.pendingName = "";
     if (name) this.fs.doc("people/" + u.uid).set({ name }).catch(() => {});
-    this.catalogChecked = this.listChecked = false;
+    this.catalogChecked = this.listChecked = this.listConfirmed = false; this.relinkPending = null;
     this.subscribe(); render();
   },
   unsubscribe() { this.unsubs.forEach(f => { try { f(); } catch (e) {} }); this.unsubs = []; clearTimeout(this.staleTimer); },
@@ -554,7 +564,20 @@ const Store = {
     if (merged) {
       this.saveCatalog(merged).catch(() => {}); // keeps the shared photos
       if ((file.wipeSince || 0) > (shared.version || 0)) this.wipeData(); // one-time reset asked for in catalog.json
+      else this.relinkList(merged);
     }
+  },
+  /* Items on the list keep their category and name from when they were added; after a catalog
+     update moves or renames them, bring the list entries along. Nothing is removed. */
+  relinkList(cat) {
+    if (this.db && !this.listConfirmed) { this.relinkPending = cat; return; } // wait for the list from the server
+    this.relinkPending = null;
+    Object.entries(S.list).forEach(([id, v]) => {
+      let hit = null; for (const c of cat.categories) for (const i of c.items) if (i.id === id) hit = { c, i };
+      if (!hit || (v.cat === hit.c.id && v.name === hit.i.name && v.catName === hit.c.name)) return;
+      const nv = { ...v, cat: hit.c.id, catName: hit.c.name, name: hit.i.name };
+      if (this.db) this.setItem(id, nv).catch(() => {}); else S.list[id] = nv;
+    });
   },
   /* Clear the list, the statistics and the shopping status (the catalog, names and photos stay). */
   async wipeData() {
@@ -593,7 +616,7 @@ const Store = {
     }, fail));
     keep(this.db.collection("list").onSnapshot(...o, (s) => {
       const m = {}; s.docs.forEach(d => { m[d.id] = d.data(); });
-      S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) { confirmedList = true; if (this.fb) this.migrateList(m); }
+      S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) { confirmedList = true; this.listConfirmed = true; if (this.fb) this.migrateList(m); if (this.relinkPending) this.relinkList(this.relinkPending); }
       settle(); this.loadNames(); render();
     }, fail));
     keep(this.db.doc("shopping/status").onSnapshot((s) => { S.trip = s.exists ? s.data() : null; render(); }, () => {}));
@@ -674,7 +697,7 @@ const Store = {
       const merged = file && mergeCatalog(S.catalog, file);
       if (merged) {
         if ((file.wipeSince || 0) > before) { S.list = {}; S.trip = null; try { localStorage.removeItem("basket-history"); localStorage.removeItem("basket-trip"); } catch (e) {} }
-        S.catalog = merged; this.saveLocal();
+        S.catalog = merged; this.relinkList(merged); this.saveLocal();
       }
     } else if (file) {
       // First visit on this device: start from the starter catalog in catalog.json.

@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "orderSince": 7,
   "wipeSince": 7,
   "removed": [
@@ -61,6 +61,30 @@
           "id": "i_lentils",
           "name": "עדשים",
           "unit": "pack"
+        },
+        {
+          "id": "i_lentils-green",
+          "name": "עדשים ירוקות",
+          "unit": "pack",
+          "since": 8
+        },
+        {
+          "id": "i_lentils-orange",
+          "name": "עדשים כתומות",
+          "unit": "pack",
+          "since": 8
+        },
+        {
+          "id": "i_lentils-black",
+          "name": "עדשים שחורות",
+          "unit": "pack",
+          "since": 8
+        },
+        {
+          "id": "i_groats",
+          "name": "גריסים",
+          "unit": "pack",
+          "since": 8
         },
         {
           "id": "i_flour",
@@ -128,24 +152,59 @@
           "unit": "pcs"
         },
         {
-          "id": "i_oxyb6me",
-          "name": "לחם כוסמין",
-          "unit": "pcs"
-        },
-        {
-          "id": "i_vabl6wz",
-          "name": "חלה",
-          "unit": "pcs"
-        },
-        {
           "id": "i_5avupeq",
           "name": "תירס",
           "unit": "pcs"
         },
         {
           "id": "i_hfv9cz7",
-          "name": "פטריות משומרות",
-          "unit": "pcs"
+          "name": "פטריות שלמות",
+          "unit": "pcs",
+          "nameSince": 8
+        },
+        {
+          "id": "i_mushrooms-sliced",
+          "name": "פטריות חתוכות",
+          "unit": "pcs",
+          "since": 8
+        }
+      ]
+    },
+    {
+      "id": "c_bread",
+      "name": "לחם",
+      "open": false,
+      "since": 8,
+      "items": [
+        {
+          "id": "i_oxyb6me",
+          "name": "לחם כוסמין",
+          "unit": "pcs",
+          "moveSince": 8
+        },
+        {
+          "id": "i_vabl6wz",
+          "name": "חלה",
+          "unit": "pcs",
+          "moveSince": 8
+        },
+        {
+          "id": "i_rolls",
+          "name": "לחמניות",
+          "unit": "pcs",
+          "since": 8
+        },
+        {
+          "id": "i_tortilla",
+          "name": "טורטיה",
+          "unit": "pcs",
+          "since": 8
+        },
+        {
+          "id": "i_pita",
+          "name": "פיתות",
+          "unit": "pcs",
+          "since": 8
         }
       ]
     },
