@@ -1,5 +1,7 @@
 {
   "version": 7,
+  "orderSince": 7,
+  "wipeSince": 7,
   "removed": [
     {
       "id": "i_milk",
@@ -24,11 +26,21 @@
     {
       "id": "i_hotdogs",
       "since": 3
+    },
+    {
+      "id": "i_dishwasher-tabs",
+      "since": 7
+    },
+    {
+      "id": "i_baby-cereal",
+      "since": 7
     }
   ],
   "categories": [
     {
       "id": "c_dry",
+      "name": "יבשים",
+      "open": false,
       "items": [
         {
           "id": "i_rice",
@@ -104,12 +116,43 @@
           "id": "i_cornflakes",
           "name": "קורנפלקס",
           "unit": "pack"
+        },
+        {
+          "id": "i_07rh88y",
+          "name": "ספריי שמן",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_uwj9n1u",
+          "name": "סרדינים",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_oxyb6me",
+          "name": "לחם כוסמין",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_vabl6wz",
+          "name": "חלה",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_5avupeq",
+          "name": "תירס",
+          "unit": "pcs"
+        },
+        {
+          "id": "i_hfv9cz7",
+          "name": "פטריות משומרות",
+          "unit": "pcs"
         }
-      ],
-      "name": "יבשים"
+      ]
     },
     {
       "id": "c_snacks",
+      "name": "חטיפים",
+      "open": false,
       "items": [
         {
           "id": "i_bamba",
@@ -151,11 +194,12 @@
           "name": "חטיפי דגנים",
           "unit": "pack"
         }
-      ],
-      "name": "חטיפים"
+      ]
     },
     {
       "id": "c_clean",
+      "name": "ניקיון",
+      "open": false,
       "items": [
         {
           "id": "i_tp",
@@ -196,19 +240,13 @@
           "id": "i_sponges",
           "name": "ספוגים",
           "unit": "pack"
-        },
-        {
-          "id": "i_dishwasher-tabs",
-          "name": "טבליות למדיח",
-          "unit": "pack"
         }
-      ],
-      "name": "ניקיון"
+      ]
     },
     {
       "id": "c_drinks",
       "name": "שתיה",
-      "since": 7,
+      "open": false,
       "items": [
         {
           "id": "i_dr-beer",
@@ -264,12 +302,13 @@
           "unit": "bottle",
           "since": 7
         }
-      ]
+      ],
+      "since": 7
     },
     {
       "id": "c_frozen",
       "name": "קפואים",
-      "since": 6,
+      "open": false,
       "sections": [
         "בשר",
         "עוף",
@@ -369,15 +408,23 @@
           "sec": "אחר",
           "since": 6
         }
-      ]
+      ],
+      "since": 6
     },
     {
       "id": "c_fridge",
+      "name": "מקרר",
+      "open": false,
+      "sections": [
+        "חלבי",
+        "בשרי",
+        "פרווה"
+      ],
       "items": [
         {
           "id": "i_soy-milk",
           "name": "חלב סויה",
-          "unit": "l",
+          "unit": "pcs",
           "sec": "חלבי",
           "since": 3
         },
@@ -427,6 +474,24 @@
           "since": 3
         },
         {
+          "id": "i_i3ymhzo",
+          "name": "פחית קפה",
+          "unit": "pcs",
+          "sec": "חלבי"
+        },
+        {
+          "id": "i_jnx2phj",
+          "name": "גבינת חמד",
+          "unit": "pcs",
+          "sec": "חלבי"
+        },
+        {
+          "id": "i_a2c7nn0",
+          "name": "פטה",
+          "unit": "pcs",
+          "sec": "חלבי"
+        },
+        {
           "id": "i_pastrami",
           "name": "פסטרמה",
           "unit": "g",
@@ -466,16 +531,12 @@
           "sec": "פרווה",
           "since": 3
         }
-      ],
-      "name": "מקרר",
-      "sections": [
-        "חלבי",
-        "בשרי",
-        "פרווה"
       ]
     },
     {
       "id": "c_greens",
+      "name": "ירוקים",
+      "open": false,
       "items": [
         {
           "id": "i_parsley",
@@ -517,11 +578,16 @@
           "name": "תרד",
           "unit": "pack"
         }
-      ],
-      "name": "ירוקים"
+      ]
     },
     {
       "id": "c_veg",
+      "name": "ירקות ופירות",
+      "open": false,
+      "sections": [
+        "ירקות",
+        "פירות"
+      ],
       "items": [
         {
           "id": "i_tomato",
@@ -625,6 +691,24 @@
           "sec": "ירקות"
         },
         {
+          "id": "i_ewbxa48",
+          "name": "שומר",
+          "unit": "pcs",
+          "sec": "ירקות"
+        },
+        {
+          "id": "i_usicrkv",
+          "name": "קולורבי",
+          "unit": "pcs",
+          "sec": "ירקות"
+        },
+        {
+          "id": "i_ftq0m5l",
+          "name": "פטריות",
+          "unit": "pcs",
+          "sec": "ירקות"
+        },
+        {
           "id": "i_green-apple",
           "name": "תפוח ירוק",
           "unit": "kg",
@@ -682,15 +766,12 @@
           "sec": "פירות"
         }
       ],
-      "name": "ירקות ופירות",
-      "sections": [
-        "ירקות",
-        "פירות"
-      ],
       "nameSince": 7
     },
     {
       "id": "c_baby",
+      "name": "תינוקיה",
+      "open": false,
       "items": [
         {
           "id": "i_diapers",
@@ -708,11 +789,6 @@
           "unit": "pcs"
         },
         {
-          "id": "i_baby-cereal",
-          "name": "דייסה",
-          "unit": "pcs"
-        },
-        {
           "id": "i_fruit-puree",
           "name": "מחית פירות",
           "unit": "pcs"
@@ -727,16 +803,13 @@
           "name": "שמפו לתינוק",
           "unit": "bottle"
         }
-      ],
-      "name": "תינוקיה"
+      ]
     },
     {
       "id": "c_other",
-      "items": [],
       "name": "אחר",
-      "open": true
+      "open": true,
+      "items": []
     }
-  ],
-  "orderSince": 7,
-  "wipeSince": 7
+  ]
 }
