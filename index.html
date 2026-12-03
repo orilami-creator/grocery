@@ -783,6 +783,18 @@ function enableSwipe(li, e) {
     if (tx) { ev.stopPropagation(); ev.preventDefault(); close(); }
   }, true);
 }
+async function copyCatalog() {
+  const c = structuredClone(S.catalog);
+  c.categories.forEach(k => { delete k.since; delete k.nameSince; k.items.forEach(i => { delete i.since; if (!i.photo) delete i.photo; if (!i.sec) delete i.sec; }); if (!k.sections.length) delete k.sections; });
+  const text = "קטלוג הסל שלנו, " + new Date().toLocaleString("he-IL") + "\n" + JSON.stringify(c, null, 1);
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.append(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (err) {} ta.remove();
+  }
+  toast(ok ? "הקטלוג הועתק. הדביקו אותו בצ׳אט עם Claude." : "ההעתקה לא הצליחה. נסו שוב.");
+}
+
 /* ---------- התחלתי / סיימתי + WhatsApp ---------- */
 function waNumber() { try { return localStorage.getItem("basket-wa") || ""; } catch (e) { return ""; } }
 function normPhone(v) {
@@ -1174,6 +1186,10 @@ function catalogView() {
     h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addCategory(); } },
       h("input", { id: "new-cat", placeholder: "למשל: קפואים", dir: "auto", value: draft("new-cat"), autocomplete: "off", "aria-label": "שם קטגוריה חדשה", oninput: (e) => (S.drafts["new-cat"] = e.target.value) }),
       h("button", { class: "btn small primary", type: "submit" }, "הוספת קטגוריה"))));
+  out.push(h("div", { class: "cat-card wa-set" },
+    h("strong", { text: "העתקת הקטלוג" }),
+    h("span", { class: "intro", text: "מעתיק את כל הקטגוריות והפריטים כמו שהם עכשיו, כדי להדביק בצ׳אט עם Claude." }),
+    h("div", { class: "row-line" }, h("button", { class: "btn small primary", onclick: copyCatalog }, "העתקת הקטלוג"))));
   out.push(h("form", { class: "cat-card wa-set", onsubmit: (e) => {
       e.preventDefault(); const v = draft("wa-num").trim(), n = normPhone(v);
       if (v && !n) { toast("המספר לא נראה תקין"); return; }
