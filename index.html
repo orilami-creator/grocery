@@ -536,6 +536,8 @@ const Store = {
     try { await fs.enablePersistence({ synchronizeTabs: true }); } catch (e) {} // offline copy; fine if unavailable
     this.fb = true; this.fs = fs; CloudPhotos.fs = fs;
     this.auth = firebase.auth();
+    // Stay signed in on this phone until התנתקות (kept in the phone's storage, survives closing the app).
+    try { await this.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
     this.auth.onAuthStateChanged((u) => this.onUser(u));
   },
   onUser(u) {
@@ -543,6 +545,7 @@ const Store = {
     S.catLoaded = S.listLoaded = false; S.error = null; S.stale = false;
     if (!u) { S.mode = "signin"; S.myId = null; S.me = null; this.db = null; this.assets = null; render(); return; }
     S.mode = "db"; S.myId = u.uid; S.me = u.email; this.db = this.fs; this.assets = CloudPhotos;
+    try { if (u.email) localStorage.setItem("basket-email", u.email); } catch (e) {}
     const name = (S.pendingName || "").trim(); S.pendingName = "";
     if (name) this.fs.doc("people/" + u.uid).set({ name }).catch(() => {});
     this.catalogChecked = this.listChecked = this.listConfirmed = false; this.relinkPending = null;
@@ -1120,6 +1123,7 @@ function field(id, label, type, auto) {
 }
 function signinView() {
   const up = S.signup;
+  if (S.drafts["auth-email"] == null) { try { S.drafts["auth-email"] = localStorage.getItem("basket-email") || ""; } catch (e) {} }
   return [h("form", { class: "signin", onsubmit: (e) => { e.preventDefault(); doSignin(); } },
     h("h2", { text: up ? "חשבון חדש" : "כניסה לרשימה המשותפת" }),
     h("p", { class: "intro", text: up ? "פעם אחת לכל אחד מכם. אחר כך הטלפון זוכר אתכם." : "היכנסו עם המייל והסיסמה שלכם, ותראו את אותה רשימה בשני הטלפונים." }),
