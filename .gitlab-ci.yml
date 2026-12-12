@@ -1,0 +1,15 @@
+# Publishes the site with GitLab Pages on every push to the main branch.
+# Everything in the repo is copied to public/ except the files the site doesn't need.
+image: alpine:latest
+
+pages:
+  stage: deploy
+  script:
+    - mkdir -p public
+    - for f in $(ls -A); do case "$f" in public|.git|.gitlab-ci.yml|claude-version|README.md|firestore.rules|.gitignore) ;; *) cp -r "$f" public/ ;; esac; done
+    - ls -la public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

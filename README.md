@@ -10,6 +10,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | `firebase-config.js` | The Firebase settings for the shared list (`null` = this phone only). |
 | `firestore.rules` | Security rules for Firestore: only your two emails get in. |
 | `icon-180.png`, `icon-512.png` | The home screen icon. |
+| `.gitlab-ci.yml` | Publishes the site with GitLab Pages (copies the site files into `public/`). |
 | `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
