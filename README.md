@@ -23,7 +23,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 - Amounts with − / + buttons, quick amounts, and units: ק״ג, גרם, יח׳, מארז, ליטר, בקבוק.
 - An optional note on each item.
 - The same item more than once on a list (שמן זית for cooking and for salads), each with its own amount, note and photo.
-- A photo on any item, taken with the camera or picked from the photo library. In the list, a camera next to the name opens it full size; a note icon does the same for the item's note.
+- A photo on any item, taken with the camera or picked from the photo library. In the list, a camera next to the name opens it full size; a note icon opens the item's note in a bubble.
 - **אחר** is an open category: type any item that isn't in the catalog.
 - Checked items move to "בעגלה" and can be cleared together.
 - Light and dark mode.

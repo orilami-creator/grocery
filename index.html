@@ -187,8 +187,12 @@ li:first-child > .srow { border-top: 0; }
 .viewer p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
 .viewer .icon-btn { width: 44px; height: 44px; font-size: 1.1rem; }
 .viewer .pic { position: relative; min-height: 0; display: grid; place-items: center; color: var(--muted); }
-.viewer .words { font-size: 1.6rem; line-height: 1.4; color: var(--ink); text-align: center; overflow-wrap: anywhere; max-height: 100%; overflow-y: auto; }
 .viewer .big { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: rgb(0, 0, 0); }
+
+/* An item's note, as a chat bubble pointing at its icon */
+#bubble { position: absolute; z-index: 4; width: max-content; max-width: min(280px, calc(100vw - 24px)); background: var(--accent); color: var(--accent-ink); border-radius: 18px; padding: 10px 14px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; box-shadow: var(--shadow); }
+#bubble::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 8px); top: 100%; border: 8px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
+#bubble.below::after { top: auto; bottom: 100%; border: 8px solid transparent; border-bottom-color: var(--accent); border-top: 0; }
 
 /* What ran out */
 .outs li { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); }
@@ -296,6 +300,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 </div></main>
 <div id="sheet-root"></div>
 <div class="toast" id="toast" hidden></div>
+<div id="bubble" dir="auto" role="status" hidden></div>
 </div>
 
 <script src="firebase-config.js"></script>
@@ -323,7 +328,7 @@ const S = {
   hist: null, histLoading: false, statRange: 30, statItem: null,
   /* Several lists, one catalog. "main" is the original list; `list` and `trip` below always mean the list on screen. */
   lists: [], all: {}, trips: {}, want: "main", lq: "", out: {}, // out: what ran out at home, { itemId: { name, cat, catName, by, at } }
-  manage: false, photo: null, shopOpen: null, shopsAll: false,
+  manage: false, photo: null, bubble: null, shopOpen: null, shopsAll: false,
   get cur() { const o = openLists(); return (o.find(l => l.id === this.want) || o[0]).id; },
   get list() { return this.all[this.cur] || (this.all[this.cur] = {}); },
   get trip() { return this.trips[this.cur] || null; }, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
@@ -863,6 +868,7 @@ function redraw(root, build) {
 function render() {
   renderChrome();
   redraw($("#main"), () => [].concat(view()));
+  placeBubble();
 }
 function renderChrome() {
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.view === S.view));
@@ -897,7 +903,7 @@ function byline(v) {
   const n = S.names[v.by]; return n ? "נוסף על ידי " + n : null;
 }
 function listRow(e) {
-  const meta = [e.note, byline(e)].filter(Boolean).join(" · ");
+  const meta = byline(e);
   const isNew = !e.done && addedDuringTrip().some(x => x.id === e.id);
   const pic = photoFor(e.id, e), show = (ev) => { ev.stopPropagation(); openPhoto(pic, e); };
   const li = h("li", { class: "row" + (e.done ? " done" : ""), "data-id": e.id },
@@ -908,7 +914,7 @@ function listRow(e) {
       h("span", { class: "row-text" }, h("span", { class: "name-line" },
         h("button", { class: "name", dir: "auto", "aria-label": "עריכת " + e.name }, e.name, isNew ? h("span", { class: "badge", text: "חדש" }) : null),
         pic ? h("button", { class: "cam", "aria-label": "הצגת התמונה של " + e.name, html: CAM_SVG, onclick: show }) : null,
-        e.note ? h("button", { class: "cam note", "aria-label": "הצגת ההערה של " + e.name, html: NOTE_SVG, onclick: (ev) => { ev.stopPropagation(); openPhoto(null, e); } }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
+        e.note ? h("button", { class: "cam note", "aria-label": "הצגת ההערה של " + e.name, "aria-expanded": String(S.bubble === e.id), html: NOTE_SVG, onclick: (ev) => { ev.stopPropagation(); S.bubble = S.bubble === e.id ? null : e.id; ev.currentTarget.setAttribute("aria-expanded", String(!!S.bubble)); placeBubble(); } }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
       h("span", { class: "qty", text: fmt(e.qty, e.unit) }))));
   enableSwipe(li, e);
   return li;
@@ -1167,7 +1173,7 @@ function addView() {
     [{ id: "all", name: "הכול" }, ...cats.filter(c => c.items.length || c.open)].map(c => h("button", { class: "chip", "aria-pressed": String(S.filter === c.id), onclick: () => { S.filter = c.id; render(); } }, c.name))));
   const outs = q ? [] : outItems();
   if (outs.length) out.splice(1, 0, h("section", { class: "group" }, h("h2", { text: "נגמר לי · " + outs.length }),
-    h("div", { class: "tiles" }, outs.map(o => h("button", { class: "tile out", onclick: () => openSheet(o.id) }, img(o.photo),
+    h("div", { class: "tiles" }, outs.map(o => h("button", { class: "tile out", onclick: () => openSheet(o.id) },
       h("span", { class: "body" }, h("span", { class: "name", dir: "auto", text: o.name }),
         h("span", { class: "foot" }, h("span", { text: ["סומן " + daysAgo(o.at), who(o.by)].filter(Boolean).join(" · ") }))))))));
   let shown = 0;
@@ -1180,7 +1186,6 @@ function addView() {
     const tile = (i) => {
       const all = entriesOf(i.id), on = all.find(v => !v.done) || all[0], many = all.length > 1;
       return h("button", { class: "tile" + (on ? " on" : S.out[i.id] ? " out" : ""), "data-k": i.id, onclick: () => openSheet(i.id) },
-        img(i.photo),
         h("span", { class: "body" },
           h("span", { class: "name", dir: "auto", text: i.name }),
           h("span", { class: "foot" }, S.out[i.id] && !(on && !on.done) ? h("span", { class: "flag", text: "נגמר" }) : h("span", { text: many ? (all.length === 2 ? "פעמיים" : all.length + " פעמים") + " ברשימה" : on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on && !many ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
@@ -1596,13 +1601,31 @@ function closeSheet() {
   // Typing a note opens the keyboard, which can shift the page behind the sheet; put it back.
   if (was && S.sheetY != null && window.scrollY !== S.sheetY) window.scrollTo(0, S.sheetY);
 }
-/* ---------- a photo or a note, full size ---------- */
+/* ---------- a note, in a bubble next to its icon ---------- */
+function placeBubble() {
+  const b = $("#bubble"), v = S.bubble && S.list[S.bubble];
+  const icon = v && v.note && document.querySelector('.row[data-id="' + CSS.escape(S.bubble) + '"] .cam.note');
+  if (!icon) { S.bubble = null; b.hidden = true; return; }
+  if (b.textContent !== v.note) b.textContent = v.note;
+  b.hidden = false; b.style.left = "0px"; b.style.top = "0px";
+  const i = icon.getBoundingClientRect(), w = b.offsetWidth, hgt = b.offsetHeight, mid = i.left + i.width / 2;
+  const left = Math.min(Math.max(12, mid - w / 2), document.documentElement.clientWidth - 12 - w);
+  const below = i.top - hgt < $("header.top").getBoundingClientRect().bottom + 4;
+  b.classList.toggle("below", below);
+  b.style.left = left + "px"; b.style.top = window.scrollY + (below ? i.bottom - 2 : i.top - hgt + 2) + "px";
+  b.style.setProperty("--tail", Math.min(Math.max(20, mid - left), w - 20) + "px");
+}
+document.addEventListener("pointerdown", (e) => {
+  if (S.bubble && !e.target.closest(".cam.note")) { S.bubble = null; placeBubble(); document.querySelectorAll('.cam.note[aria-expanded="true"]').forEach(x => x.setAttribute("aria-expanded", "false")); }
+});
+window.addEventListener("resize", () => { if (S.bubble) placeBubble(); });
+/* ---------- a photo, full size ---------- */
 function openPhoto(id, e) { S.photo = { id, name: e.name, note: e.note || "" }; S.sheet = null; S.manage = false; S.sheetY = window.scrollY; renderSheet(true); }
 function photoParts(p) {
-  return [h("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": (p.id ? "תמונה של " : "הערה של ") + p.name, onclick: closeSheet },
-    h("div", { class: "bar-top" }, h("div", {}, h("h2", { dir: "auto", text: p.name }), p.id && p.note ? h("p", { dir: "auto", text: p.note }) : null),
+  return [h("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": "תמונה של " + p.name, onclick: closeSheet },
+    h("div", { class: "bar-top" }, h("div", {}, h("h2", { dir: "auto", text: p.name }), p.note ? h("p", { dir: "auto", text: p.note }) : null),
       h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה" }, "✕")),
-    h("div", { class: "pic" }, p.id ? [h("span", { text: "טוען תמונה…" }), img(p.id, "big")] : h("div", { class: "words", dir: "auto", text: p.note })))];
+    h("div", { class: "pic" }, h("span", { text: "טוען תמונה…" }), img(p.id, "big")))];
 }
 /* ---------- managing the lists ---------- */
 function openManage() { S.manage = true; S.sheet = null; S.confirm = null; S.sheetY = window.scrollY; renderSheet(true); }
@@ -1746,7 +1769,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 setTimeout(checkForUpdate, 3000);
 
 document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.manage || S.photo)) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.bubble) { S.bubble = null; placeBubble(); } if (e.key === "Escape" && (S.sheet || S.manage || S.photo)) closeSheet(); });
 try { S.want = localStorage.getItem("basket-cur") || MAIN; } catch (e) {}
 // The search bar in the list sticks right under the header, whatever its height.
 const setHead = () => document.documentElement.style.setProperty("--head", document.querySelector("header.top").offsetHeight + "px");
