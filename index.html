@@ -56,8 +56,9 @@ header.top .wrap { padding-block: 14px 10px; display: grid; gap: 12px; }
 .sync.live i { background: var(--accent); }
 .sync.warn i { background: var(--danger); }
 
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--sunk); padding: 4px; border-radius: 12px; }
-.tabs button { border: 0; background: transparent; padding: 8px 6px; border-radius: 9px; font-weight: 600; font-size: .95rem; color: var(--muted); display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+.tabs { display: grid; grid-template-columns: repeat(5, auto); gap: 2px; background: var(--sunk); padding: 4px; border-radius: 12px; }
+.tabs button { border: 0; background: transparent; padding: 8px 4px; min-height: 40px; border-radius: 9px; font-weight: 600; font-size: .92rem; color: var(--muted); display: inline-flex; justify-content: center; align-items: center; gap: 5px; white-space: nowrap; }
+@media (max-width: 350px) { .tabs button { font-size: .82rem; padding-inline: 2px; } }
 .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .count { font-size: .75rem; background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 7px; font-variant-numeric: tabular-nums; }
 
@@ -172,6 +173,13 @@ li:first-child > .srow { border-top: 0; }
 .mlists .btn { min-height: 40px; }
 .tiles3 .stat b.text { font-size: 1.15rem; line-height: 1.55; }
 
+/* What ran out */
+.outs li { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); }
+.outs li:first-child { border-top: 0; }
+.outs .icon-btn { min-width: 40px; height: 40px; }
+.tile.out { border-color: var(--danger); }
+.tile .flag { color: var(--danger); font-weight: 600; }
+
 /* Add view */
 .search { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
@@ -259,6 +267,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
     <nav class="tabs" role="tablist" id="tabs">
       <button role="tab" id="tab-list" data-view="list" aria-selected="true">רשימה <span class="count" id="count" hidden>0</span></button>
       <button role="tab" id="tab-add" data-view="add" aria-selected="false">הוספה</button>
+      <button role="tab" id="tab-out" data-view="out" aria-selected="false">נגמר לי</button>
       <button role="tab" id="tab-catalog" data-view="catalog" aria-selected="false">קטלוג</button>
       <button role="tab" id="tab-stats" data-view="stats" aria-selected="false">נתונים</button>
     </nav>
@@ -294,7 +303,8 @@ const S = {
   myId: null, names: {}, genders: {}, me: null, notice: null,
   hist: null, histLoading: false, statRange: 30, statItem: null,
   /* Several lists, one catalog. "main" is the original list; `list` and `trip` below always mean the list on screen. */
-  lists: [], all: {}, trips: {}, want: "main", lq: "", manage: false, shopOpen: null, shopsAll: false,
+  lists: [], all: {}, trips: {}, want: "main", lq: "", out: {}, // out: what ran out at home, { itemId: { name, cat, catName, by, at } }
+  manage: false, shopOpen: null, shopsAll: false,
   get cur() { const o = openLists(); return (o.find(l => l.id === this.want) || o[0]).id; },
   get list() { return this.all[this.cur] || (this.all[this.cur] = {}); },
   get trip() { return this.trips[this.cur] || null; }, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
@@ -586,7 +596,7 @@ const Store = {
   },
   onUser(u) {
     this.unsubscribe();
-    S.catLoaded = S.listLoaded = S.moreLoaded = S.listsLoaded = false; S.lists = []; S.all = {}; S.trips = {}; S.manage = false; S.error = null; S.stale = false;
+    S.catLoaded = S.listLoaded = S.moreLoaded = S.listsLoaded = false; S.lists = []; S.all = {}; S.trips = {}; S.out = {}; S.manage = false; S.error = null; S.stale = false;
     if (!u) { S.mode = "signin"; S.myId = null; S.me = null; this.db = null; this.assets = null; render(); return; }
     S.mode = "db"; S.myId = u.uid; S.me = u.email; this.db = this.fs; this.assets = CloudPhotos;
     try { if (u.email) localStorage.setItem("basket-email", u.email); } catch (e) {}
@@ -629,10 +639,10 @@ const Store = {
   },
   /* Clear the list, the statistics and the shopping status (the catalog, names and photos stay). */
   async wipeData() {
-    for (const col of ["list", "listItems", "history", "shopping"]) {
+    for (const col of ["list", "listItems", "ranout", "history", "shopping"]) {
       try { const s = await this.fs.collection(col).get(); s.docs.forEach(d => this.fs.doc(col + "/" + d.id).delete().catch(() => {})); } catch (e) {}
     }
-    S.hist = null; S.trips = {};
+    S.hist = null; S.trips = {}; S.out = {};
     try { localStorage.setItem("basket-moved", "1"); } catch (e) {}
   },
   /* Once: if the shared list is empty, bring in what this phone had on its own list. */
@@ -679,6 +689,7 @@ const Store = {
       if (!s.metadata.fromCache) { this.moreConfirmed = true; if (this.relinkPending) this.relinkList(this.relinkPending); }
       render(); if (S.manage) renderSheet();
     }, () => { S.moreLoaded = true; render(); }));
+    keep(this.db.collection("ranout").onSnapshot((s) => { const m = {}; s.docs.forEach(d => { m[d.id] = d.data(); }); S.out = m; render(); }, () => {}));
     keep(this.db.collection("shopping").onSnapshot((s) => {
       const t = {}; s.docs.forEach(d => { t[d.id === "status" ? MAIN : d.id] = d.data(); }); S.trips = t; render();
     }, () => {}));
@@ -721,6 +732,13 @@ const Store = {
     S.lists = S.lists.filter(x => x.id !== id); delete S.trips[id]; render();
     if (this.db) { this.db.doc("shopping/" + id).delete().catch(() => {}); return this.serial("lists/" + id, () => this.db.doc("lists/" + id).delete()); }
     delete S.all[id]; this.saveLocal(); return Promise.resolve();
+  },
+  /* Mark something as run out (v), or take the mark off (null). Shared by all the lists. */
+  setOut(id, v) {
+    S.out = { ...S.out }; if (v) S.out[id] = v; else delete S.out[id];
+    render();
+    if (this.db) return this.serial("ranout/" + id, () => { const d = this.db.doc("ranout/" + id); return v ? d.set(v) : d.delete(); });
+    this.saveLocal(); return Promise.resolve();
   },
   itemPath(id, lid) { return lid === MAIN ? "list/" + id : "listItems/" + lid + "~" + id; },
   /* History of what happened to list items, for the נתונים tab. */
@@ -767,14 +785,14 @@ const Store = {
   async loadLocal() {
     const raw = readLocal();
     try { const t = JSON.parse(localStorage.getItem("basket-trip") || "null"); if (t) S.trips[MAIN] = t; } catch (e) {} // from before there were several lists
-    if (raw) { S.lists = Array.isArray(raw.lists) ? raw.lists : []; Object.assign(S.trips, raw.trips); }
+    if (raw) { S.lists = Array.isArray(raw.lists) ? raw.lists : []; Object.assign(S.trips, raw.trips); S.out = raw.out || {}; }
     const file = await fetchCatalogFile();
     if (raw) {
       S.catalog = normalizeCatalog(raw.catalog); S.all = { ...raw.more, [MAIN]: raw.list || {} };
       const before = S.catalog.version || 0;
       const merged = file && mergeCatalog(S.catalog, file);
       if (merged) {
-        if ((file.wipeSince || 0) > before) { S.all = {}; S.trips = {}; try { localStorage.removeItem("basket-history"); localStorage.removeItem("basket-trip"); } catch (e) {} }
+        if ((file.wipeSince || 0) > before) { S.all = {}; S.trips = {}; S.out = {}; try { localStorage.removeItem("basket-history"); localStorage.removeItem("basket-trip"); } catch (e) {} }
         S.catalog = merged; this.relinkList(merged); this.saveLocal();
       }
     } else if (file) {
@@ -785,7 +803,7 @@ const Store = {
   },
   saveLocal() {
     const { [MAIN]: list = {}, ...more } = S.all;
-    try { localStorage.setItem("basket", JSON.stringify({ catalog: S.catalog, list, more, lists: S.lists, trips: S.trips })); localStorage.removeItem("basket-trip"); } catch (e) {}
+    try { localStorage.setItem("basket", JSON.stringify({ catalog: S.catalog, list, more, lists: S.lists, trips: S.trips, out: S.out })); localStorage.removeItem("basket-trip"); } catch (e) {}
   },
 };
 
@@ -797,6 +815,11 @@ function redraw(root, build) {
   const keep = a && a.id && root.contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
   const y = window.scrollY, strip = root.querySelector(".lists"), x = strip ? strip.scrollLeft : 0;
   const sheet = root.querySelector(".sheet"), sy = sheet ? sheet.scrollTop : 0;
+  // When the "ran out" part above the catalog grows or shrinks, keep the catalog where it is on screen.
+  const sig = [S.view, S.q, S.filter].join("|"), same = root._sig === sig; root._sig = sig;
+  const head = $("header.top").offsetHeight;
+  const mark = same && (y > 0 || S.pin) ? [...root.querySelectorAll(".tile[data-k]")].find(t => S.pin ? t.dataset.k === S.pin : t.getBoundingClientRect().top >= head) : null;
+  const my = mark ? mark.getBoundingClientRect().top : 0;
   imgPool = new Map();
   root.querySelectorAll("img[data-p]").forEach(i => { const k = i.dataset.p; if (!imgPool.has(k)) imgPool.set(k, []); imgPool.get(k).unshift(i); });
   let kids; try { kids = build(); } finally { imgPool = null; }
@@ -805,6 +828,8 @@ function redraw(root, build) {
   const sheet2 = root.querySelector(".sheet"); if (sheet2 && sy) sheet2.scrollTop = sy;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
   if (window.scrollY !== y) window.scrollTo(0, y);
+  const mark2 = mark && root.querySelector('.tile[data-k="' + CSS.escape(mark.dataset.k) + '"]');
+  if (mark2) { const d = mark2.getBoundingClientRect().top - my; if (Math.abs(d) > .5) window.scrollBy(0, d); }
 }
 function render() {
   renderChrome();
@@ -831,6 +856,7 @@ function view() {
   if (!(S.catLoaded && S.listLoaded && S.moreLoaded && S.listsLoaded)) { if (S.error) return out; out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
   if (S.view === "list") out.push(...listView());
   else if (S.view === "add") out.push(...addView());
+  else if (S.view === "out") out.push(...outView());
   else if (S.view === "stats") out.push(...statsView());
   else out.push(...catalogView());
   return out;
@@ -1041,12 +1067,58 @@ function listView() {
   return out.filter(Boolean);
 }
 
-function freeBox(oc) {
+function freeBox(oc, text, run) {
   return h("div", { class: "free" },
-    h("p", { text: "משהו שלא בקטלוג? כתבו אותו כאן והוא ייכנס ל" + oc.name + "." }),
-    h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); const v = draft("free-input").trim(); if (!v) return; S.drafts["free-input"] = ""; openFree(v); } },
+    h("p", { text: text || "משהו שלא בקטלוג? כתבו אותו כאן והוא ייכנס ל" + oc.name + "." }),
+    h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); const v = draft("free-input").trim(); if (!v) return; S.drafts["free-input"] = ""; (run || openFree)(v); } },
       h("input", { id: "free-input", placeholder: "למשל: נרות יום הולדת", dir: "auto", value: draft("free-input"), autocomplete: "off", "aria-label": "פריט חופשי", oninput: (e) => (S.drafts["free-input"] = e.target.value) }),
       h("button", { class: "btn small primary", type: "submit" }, "הוספה")));
+}
+/* ---------- נגמר לי: marked any time, waiting at the top of הוספה until it goes on a list ---------- */
+function outItems() {
+  return Object.entries(S.out).map(([id, v]) => { const f = findItem(id); return { ...v, id, name: f ? f.item.name : v.name, unit: f ? f.item.unit : "pcs", photo: f ? f.item.photo : null }; })
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+/* The open list that already has this item waiting to be bought. */
+const waitingOn = (id) => openLists().find(l => { const v = (S.all[l.id] || {})[id]; return v && !v.done; });
+function markOut(id, name, cat) {
+  if (S.out[id]) { S.pin = id; Store.setOut(id, null).catch(() => {}); S.pin = null; return; }
+  const l = waitingOn(id);
+  if (l) return toast(name + " כבר ברשימת " + l.name);
+  S.pin = id; Store.setOut(id, { name, cat: cat ? cat.id : null, catName: cat ? cat.name : null, by: S.myId || null, at: Date.now() }).catch(() => {}); S.pin = null;
+  toast("סומן שנגמר: " + name);
+}
+function markOutFree(name) {
+  for (const c of S.catalog.categories) for (const i of c.items) if (i.name === name) { if (S.out[i.id]) toast(name + " כבר מסומן"); else markOut(i.id, name, c); return render(); }
+  if (outItems().some(o => o.name === name)) { toast(name + " כבר מסומן"); return render(); }
+  markOut(uid("f_"), name, openCat());
+}
+function outView() {
+  const cats = S.catalog.categories, oc = openCat(), q = S.q.trim().toLowerCase(), outs = outItems();
+  const out = [
+    h("input", { class: "search", id: "search", type: "search", placeholder: "מה נגמר?", value: S.q, autocomplete: "off", "aria-label": "חיפוש פריט שנגמר", oninput: (e) => { S.q = e.target.value; render(); } })];
+  if (!q) out.push(outs.length ? h("section", { class: "group" }, h("h2", { text: "נגמר · " + outs.length }),
+      h("p", { class: "intro", text: "הפריטים האלה מחכים בראש לשונית ההוספה, ויורדים מכאן כשמוסיפים אותם לרשימה." }),
+      h("ul", { class: "rows outs" }, outs.map(o => h("li", {}, img(o.photo, "thumb"),
+        h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: o.name }), h("span", { class: "meta", text: ["סומן " + daysAgo(o.at), who(o.by)].filter(Boolean).join(" · ") })),
+        h("button", { class: "icon-btn", "aria-label": "הסרת הסימון מ" + o.name, onclick: () => Store.setOut(o.id, null).catch(() => {}) }, "✕")))))
+    : h("p", { class: "intro", text: "נגמר משהו בבית? הקישו עליו כאן. כשתבנו רשימה, הוא יחכה לכם בראש לשונית ההוספה." }));
+  let shown = 0;
+  for (const c of cats) {
+    const items = c.items.filter(i => !q || i.name.toLowerCase().includes(q));
+    if (!items.length) continue;
+    shown += items.length;
+    out.push(h("section", { class: "group" }, h("h2", { text: c.name }), bySection(c, items).map(p => [p.name ? h("h3", { text: p.name }) : null, h("div", { class: "tiles" }, p.items.map(i => {
+      const on = !!S.out[i.id], l = on ? null : waitingOn(i.id);
+      return h("button", { class: "tile" + (on ? " out" : ""), "data-k": i.id, "aria-pressed": String(on), onclick: () => markOut(i.id, i.name, c) }, img(i.photo),
+        h("span", { class: "body" }, h("span", { class: "name", dir: "auto", text: i.name }),
+          h("span", { class: "foot" }, on ? h("span", { class: "flag", text: "נגמר" }) : h("span", { dir: "auto", text: l ? "כבר ברשימת " + l.name : "" }))));
+    }))])));
+  }
+  if (!q && oc) out.push(h("section", { class: "group" }, h("h2", { text: oc.name }), freeBox(oc, "נגמר משהו שלא בקטלוג? כתבו אותו כאן.", markOutFree)));
+  if (q && !shown) out.push(h("div", { class: "empty" }, h("h2", { text: "לא נמצא" }), h("p", { text: "אין בקטלוג פריט בשם “" + S.q.trim() + "”." }),
+    h("button", { class: "btn primary", onclick: () => { const v = S.q.trim(); S.q = ""; markOutFree(v); } }, "סימון שנגמר בכל זאת")));
+  return out;
 }
 function addView() {
   const cats = S.catalog.categories, oc = openCat();
@@ -1061,6 +1133,11 @@ function addView() {
   ];
   if (!q) out.push(h("div", { class: "chips", role: "group", "aria-label": "קטגוריה" },
     [{ id: "all", name: "הכול" }, ...cats.filter(c => c.items.length || c.open)].map(c => h("button", { class: "chip", "aria-pressed": String(S.filter === c.id), onclick: () => { S.filter = c.id; render(); } }, c.name))));
+  const outs = q ? [] : outItems();
+  if (outs.length) out.splice(1, 0, h("section", { class: "group" }, h("h2", { text: "נגמר לי · " + outs.length }),
+    h("div", { class: "tiles" }, outs.map(o => h("button", { class: "tile out", onclick: () => openSheet(o.id) }, img(o.photo),
+      h("span", { class: "body" }, h("span", { class: "name", dir: "auto", text: o.name }),
+        h("span", { class: "foot" }, h("span", { text: ["סומן " + daysAgo(o.at), who(o.by)].filter(Boolean).join(" · ") }))))))));
   let shown = 0;
   for (const c of cats) {
     if (!q && S.filter !== "all" && S.filter !== c.id) continue;
@@ -1070,11 +1147,11 @@ function addView() {
     shown += items.length;
     const tile = (i) => {
       const on = S.list[i.id];
-      return h("button", { class: "tile" + (on ? " on" : ""), onclick: () => openSheet(i.id) },
+      return h("button", { class: "tile" + (on ? " on" : S.out[i.id] ? " out" : ""), "data-k": i.id, onclick: () => openSheet(i.id) },
         img(i.photo),
         h("span", { class: "body" },
           h("span", { class: "name", dir: "auto", text: i.name }),
-          h("span", { class: "foot" }, h("span", { text: on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
+          h("span", { class: "foot" }, S.out[i.id] && !(on && !on.done) ? h("span", { class: "flag", text: "נגמר" }) : h("span", { text: on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
     };
     const parts = bySection(c, items);
     out.push(h("section", { class: "group" }, h("h2", { text: c.name }),
@@ -1418,7 +1495,7 @@ function catalogView() {
 }
 
 /* ---------- actions ---------- */
-function go(v) { S.view = v; S.confirm = null; S.lq = ""; if (v === "stats") { S.hist = null; S.statItem = null; S.shopOpen = null; S.shopsAll = false; } render(); window.scrollTo(0, 0); }
+function go(v) { S.view = v; S.confirm = null; S.lq = ""; S.q = ""; if (v === "stats") { S.hist = null; S.statItem = null; S.shopOpen = null; S.shopsAll = false; } render(); window.scrollTo(0, 0); }
 function clean(e) { const { id, ...rest } = e; return rest; }
 function toggle(e) {
   Store.logEvent(e.done ? "unbought" : "bought", e);
@@ -1458,12 +1535,14 @@ function addCategory() {
 
 /* ---------- amount sheet ---------- */
 function openSheet(id) {
-  const found = findItem(id), on = S.list[id];
-  if (!found && !on) return;
-  const unit = on ? on.unit : found.item.unit;
+  const found = findItem(id), ran = S.out[id];
+  let on = S.list[id];
+  if (on && on.done && ran) on = null; // bought last time and ran out since: it goes on the list again
+  if (!found && !on && !ran) return;
+  const unit = on ? on.unit : found ? found.item.unit : "pcs";
   S.sheet = {
-    lid: S.cur, id, name: found ? found.item.name : on.name, free: !found,
-    cat: found ? found.cat.id : on.cat, catName: found ? found.cat.name : (on.catName || "אחר"),
+    lid: S.cur, id, name: found ? found.item.name : (on || ran).name, free: !found, again: !on,
+    cat: found ? found.cat.id : (on || ran).cat || "other", catName: found ? found.cat.name : ((on || ran).catName || "אחר"),
     unit, qty: on ? +on.qty : unitOf(unit).presets[0], note: on ? (on.note || "") : "", onList: !!on,
     photo: on ? validPhoto(on.photo) : null,
   };
@@ -1547,12 +1626,13 @@ function sheetPhoto(id) {
   renderSheet();
 }
 function saveSheet() {
-  const s = S.sheet, prev = (S.all[s.lid] || {})[s.id];
+  const s = S.sheet, was = (S.all[s.lid] || {})[s.id], prev = s.again && was && was.done ? null : was;
   const data = { itemId: s.id, name: s.name, cat: s.cat, catName: s.catName, qty: s.qty, unit: s.unit, note: s.note.trim(), done: prev ? !!prev.done : false, by: prev ? (prev.by || null) : (S.myId || null), at: prev ? (prev.at || Date.now()) : Date.now() };
   if (s.free && s.photo) data.photo = s.photo;
   if (!prev) Store.logEvent("added", { ...data, id: s.id }, s.lid);
   else if (prev.qty !== data.qty || prev.unit !== data.unit) Store.logEvent("changed", { ...data, id: s.id }, s.lid);
   Store.setItem(s.id, data, s.lid).then(() => {}, () => {});
+  if (S.out[s.id]) Store.setOut(s.id, null).catch(() => {}); // taken care of
   toast((prev ? "עודכן: " : "נוסף: ") + s.name + ", " + fmt(s.qty, s.unit));
   closeSheet();
 }
