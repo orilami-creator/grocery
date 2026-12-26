@@ -178,6 +178,7 @@ li:first-child > .srow { border-top: 0; }
 .name-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .name-line .name { border: 0; background: none; padding: 0; text-align: start; min-width: 0; }
 .cam { flex: none; width: 44px; height: 44px; margin-block: -10px; border: 0; background: none; color: var(--accent); display: grid; place-items: center; }
+.cam + .cam { margin-inline-start: -8px; }
 .cam svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .viewer { position: fixed; inset: 0; z-index: 22; background: rgba(0, 0, 0, .92); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
 .viewer .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -185,6 +186,7 @@ li:first-child > .srow { border-top: 0; }
 .viewer p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
 .viewer .icon-btn { width: 44px; height: 44px; font-size: 1.1rem; }
 .viewer .pic { position: relative; min-height: 0; display: grid; place-items: center; color: var(--muted); }
+.viewer .words { font-size: 1.6rem; line-height: 1.4; color: var(--ink); text-align: center; overflow-wrap: anywhere; max-height: 100%; overflow-y: auto; }
 .viewer .big { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: rgb(0, 0, 0); }
 
 /* What ran out */
@@ -309,6 +311,7 @@ const UNITS = {
   bottle: { label: "בקבוק", step: 1,    min: 1,    presets: [1, 2, 4] },
 };
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const NOTE_SVG = '<svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M19 15h-5v5M8.5 8.5h7M8.5 12h4"/></svg>';
 const CAM_SVG = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
 const S = {
@@ -903,7 +906,8 @@ function listRow(e) {
     h("div", { class: "row-main", onclick: () => openSheet(e.id) },
       h("span", { class: "row-text" }, h("span", { class: "name-line" },
         h("button", { class: "name", dir: "auto", "aria-label": "עריכת " + e.name }, e.name, isNew ? h("span", { class: "badge", text: "חדש" }) : null),
-        pic ? h("button", { class: "cam", "aria-label": "הצגת התמונה של " + e.name, html: CAM_SVG, onclick: show }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
+        pic ? h("button", { class: "cam", "aria-label": "הצגת התמונה של " + e.name, html: CAM_SVG, onclick: show }) : null,
+        e.note ? h("button", { class: "cam note", "aria-label": "הצגת ההערה של " + e.name, html: NOTE_SVG, onclick: (ev) => { ev.stopPropagation(); openPhoto(null, e); } }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
       h("span", { class: "qty", text: fmt(e.qty, e.unit) }))));
   enableSwipe(li, e);
   return li;
@@ -1571,7 +1575,7 @@ function openSheet(id, another) {
   if (!found && !like) return;
   const unit = on ? on.unit : found ? found.item.unit : "pcs";
   S.sheet = {
-    lid: S.cur, id, name: found ? found.item.name : like.name, free: !found, own: !found || isExtra(id), extra: !!another, again: !on,
+    lid: S.cur, id, name: found ? found.item.name : like.name, free: !found, own: !found || isExtra(id), again: !on,
     cat: found ? found.cat.id : like.cat || "other", catName: found ? found.cat.name : (like.catName || "אחר"),
     unit, qty: on ? +on.qty : unitOf(unit).presets[0], note: on ? (on.note || "") : "", onList: !!on,
     photo: on ? validPhoto(on.photo) : null,
@@ -1590,13 +1594,13 @@ function closeSheet() {
   // Typing a note opens the keyboard, which can shift the page behind the sheet; put it back.
   if (was && S.sheetY != null && window.scrollY !== S.sheetY) window.scrollTo(0, S.sheetY);
 }
-/* ---------- a photo, full size ---------- */
+/* ---------- a photo or a note, full size ---------- */
 function openPhoto(id, e) { S.photo = { id, name: e.name, note: e.note || "" }; S.sheet = null; S.manage = false; S.sheetY = window.scrollY; renderSheet(true); }
 function photoParts(p) {
-  return [h("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": "תמונה של " + p.name, onclick: closeSheet },
-    h("div", { class: "bar-top" }, h("div", {}, h("h2", { dir: "auto", text: p.name }), p.note ? h("p", { dir: "auto", text: p.note }) : null),
-      h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירת התמונה" }, "✕")),
-    h("div", { class: "pic" }, h("span", { text: "טוען תמונה…" }), img(p.id, "big")))];
+  return [h("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": (p.id ? "תמונה של " : "הערה של ") + p.name, onclick: closeSheet },
+    h("div", { class: "bar-top" }, h("div", {}, h("h2", { dir: "auto", text: p.name }), p.id && p.note ? h("p", { dir: "auto", text: p.note }) : null),
+      h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה" }, "✕")),
+    h("div", { class: "pic" }, p.id ? [h("span", { text: "טוען תמונה…" }), img(p.id, "big")] : h("div", { class: "words", dir: "auto", text: p.note })))];
 }
 /* ---------- managing the lists ---------- */
 function openManage() { S.manage = true; S.sheet = null; S.confirm = null; S.sheetY = window.scrollY; renderSheet(true); }
@@ -1694,19 +1698,19 @@ function sheetParts(s) {
   const picker = photoPicker("sheet-photo", photo ? "החלפת תמונה" : "הוספת תמונה", sheetPhoto, "btn small");
   // Already on the list: pick which one to edit, or add another of the same item.
   const all = entriesOf(s.id, S.all[s.lid]);
-  const which = all.length && !(s.again && !s.extra) ? h("div", {}, h("span", { class: "label", text: all.length === 1 ? "כבר ברשימה" : "ברשימה " + all.length + " פעמים" }),
+  const which = all.length && !s.again ? h("div", {}, h("span", { class: "label", text: all.length === 1 ? "כבר ברשימה" : "ברשימה " + all.length + " פעמים" }),
     h("div", { class: "chips wrapping" },
       all.map(v => h("button", { class: "chip", dir: "auto", "aria-pressed": String(v.id === s.id), onclick: () => { if (v.id !== s.id) openSheet(v.id); } }, (v.note ? v.note + " · " : "") + fmt(v.qty, v.unit))),
-      h("button", { class: "chip another", "aria-pressed": String(!!s.extra), onclick: () => { if (!s.extra) openSheet(s.id, true); } }, "+ עוד אחד"))) : null;
-  const note = h("div", {}, h("label", { class: "label", for: "sheet-note", text: s.extra ? "במה הוא שונה?" : "הערה (לא חובה)" }),
-    h("input", { class: "note-in", id: "sheet-note", dir: "auto", placeholder: s.extra ? "למשל: לסלט" : "למשל: בשלים, אורגני", value: s.note, autocomplete: "off", oninput: (e) => (s.note = e.target.value), onkeydown: (e) => { if (e.key === "Enter") saveSheet(); } }));
+      h("button", { class: "chip another", onclick: () => openSheet(s.id, true) }, "+ עוד אחד"))) : null;
+  const note = h("div", {}, h("label", { class: "label", for: "sheet-note", text: "הערה (לא חובה)" }),
+    h("input", { class: "note-in", id: "sheet-note", dir: "auto", placeholder: "למשל: בשלים, אורגני", value: s.note, autocomplete: "off", oninput: (e) => (s.note = e.target.value), onkeydown: (e) => { if (e.key === "Enter") saveSheet(); } }));
   return [
     h("div", { class: "backdrop", onclick: closeSheet }),
     h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "כמות של " + s.name }, h("div", { class: "wrap" },
       h("div", { class: "sheet-head" },
         h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (manyLists() ? " · " + (s.onList ? "כבר ב" : "ל") + "רשימת " + (listName(s.lid) || "") : s.onList ? " · ברשימה" : "") })),
         h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה", onclick: closeSheet }, "✕")),
-      which, s.extra ? note : null,
+      which,
       (photo || picker) ? h("div", { class: "photo" }, img(photo), h("div", { class: "acts" }, picker,
         photo && Store.assets ? h("button", { class: "btn small", onclick: () => sheetPhoto(null) }, "הסרת התמונה") : null)) : null,
       h("div", { class: "scale" },
@@ -1715,7 +1719,7 @@ function sheetParts(s) {
         h("button", { "aria-label": "יותר", onclick: () => bump(1) }, "+")),
       h("div", {}, h("span", { class: "label", text: "כמויות מהירות" }), h("div", { class: "chips wrapping" }, u.presets.map(p => h("button", { class: "chip", "aria-pressed": String(+s.qty === p), onclick: () => { s.qty = p; renderSheet(); } }, fmt(p, s.unit))))),
       h("div", {}, h("span", { class: "label", text: "יחידת מידה" }), h("div", { class: "chips wrapping" }, Object.entries(UNITS).map(([k, x]) => h("button", { class: "chip", "aria-pressed": String(s.unit === k), onclick: () => setUnit(k) }, x.label)))),
-      s.extra ? null : note,
+      note,
       h("div", { class: "sheet-actions" },
         s.onList ? h("button", { class: "btn danger" + (armed("sheet-remove") ? " armed" : ""), onclick: removeFromSheet }, armed("sheet-remove") ? "הקישו שוב להסרה" : "הסרה") : null,
         h("button", { class: "btn primary", onclick: saveSheet }, s.onList ? "שמירה · " + fmt(s.qty, s.unit) : "הוספה לרשימה · " + fmt(s.qty, s.unit)))))];
