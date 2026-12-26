@@ -172,6 +172,7 @@ li:first-child > .srow { border-top: 0; }
 .mlists .btn { min-height: 40px; }
 .tiles3 .stat b.text { font-size: 1.15rem; line-height: 1.55; }
 
+.chip.another { border-style: dashed; border-color: var(--accent); color: var(--accent); }
 /* A list item's photo: camera next to the name, opens the picture full size */
 .row-main { cursor: pointer; }
 .name-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
@@ -256,6 +257,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .readout small { font-size: 1.05rem; margin-inline-start: 6px; opacity: .85; }
 .label { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
 .chips.wrapping { flex-wrap: wrap; overflow: visible; }
+.chips.wrapping .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .note-in { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
 .sheet-actions { display: flex; gap: 8px; }
 .sheet-actions .primary { flex: 1; }
@@ -474,12 +476,22 @@ function mergeCatalog(mine, file) {
   out.version = file.version;
   return out;
 }
+/* The same item can be on a list more than once. The first entry's id is the catalog item's id;
+   the others are "<item id>__<random>", each with its own amount, note and photo. */
+const baseId = (id) => String(id).split("__")[0];
+const isExtra = (id) => String(id).includes("__");
+function entriesOf(id, items = S.list) {
+  const b = baseId(id);
+  return Object.entries(items || {}).filter(([k]) => baseId(k) === b).map(([k, v]) => ({ ...v, id: k })).sort((x, y) => isExtra(x.id) - isExtra(y.id) || (x.at || 0) - (y.at || 0));
+}
+const nameNote = (e) => e.name + (e.note ? ", " + e.note : "");
 function findItem(id) {
+  id = baseId(id);
   for (const c of S.catalog.categories) for (const i of c.items) if (i.id === id) return { item: i, cat: c };
   return null;
 }
 const openCat = () => S.catalog.categories.find(c => c.open);
-function photoFor(id, entry) { const f = findItem(id); return (f && f.item.photo) || (entry && validPhoto(entry.photo)) || null; }
+function photoFor(id, entry) { if (isExtra(id)) return (entry && validPhoto(entry.photo)) || null; const f = findItem(id); return (f && f.item.photo) || (entry && validPhoto(entry.photo)) || null; }
 
 /* Resize a picked photo to a small JPEG before uploading. */
 function shrink(file, max = 900) {
@@ -644,7 +656,7 @@ const Store = {
     if (this.db && !(this.listConfirmed && this.moreConfirmed)) { this.relinkPending = cat; return; } // wait for the lists from the server
     this.relinkPending = null;
     Object.entries(S.all).forEach(([lid, items]) => Object.entries(items).forEach(([id, v]) => {
-      let hit = null; for (const c of cat.categories) for (const i of c.items) if (i.id === id) hit = { c, i };
+      let hit = null; for (const c of cat.categories) for (const i of c.items) if (i.id === baseId(id)) hit = { c, i };
       if (!hit || (v.cat === hit.c.id && v.name === hit.i.name && v.catName === hit.c.name)) return;
       const nv = { ...v, cat: hit.c.id, catName: hit.c.name, name: hit.i.name };
       if (this.db) this.setItem(id, nv, lid).catch(() => {}); else items[id] = nv;
@@ -757,7 +769,7 @@ const Store = {
   /* History of what happened to list items, for the נתונים tab. */
   logEvent(type, e, lid = S.cur) {
     const at = Date.now();
-    const ev = { type, item: e.itemId || e.id, name: e.name, cat: e.cat || null, catName: e.catName || null, qty: e.qty == null ? null : e.qty, unit: e.unit || null, by: S.myId || null, at, list: lid, listName: listName(lid), ...(e.missing ? { missing: e.missing } : {}) };
+    const ev = { type, item: e.itemId || e.id, entry: e.id || null, note: e.note || null, name: e.name, cat: e.cat || null, catName: e.catName || null, qty: e.qty == null ? null : e.qty, unit: e.unit || null, by: S.myId || null, at, list: lid, listName: listName(lid), ...(e.missing ? { missing: e.missing } : {}) };
     const id = "h" + at.toString(36) + Math.random().toString(36).slice(2, 7);
     if (this.db) this.db.doc("history/" + id).set(ev).catch(() => {});
     else { const all = this.localHistory(); all.push({ id, ...ev }); try { localStorage.setItem("basket-history", JSON.stringify(all.slice(-5000))); } catch (err) {} }
@@ -978,13 +990,13 @@ function finishTrip() {
   const missing = entries.filter(e => !e.done), got = entries.filter(e => e.done);
   const lines = ["סיימתי את הקניות ✅"];
   if (got.length) lines.push("קניתי " + (got.length === 1 ? "פריט אחד" : got.length + " פריטים") + ".");
-  if (missing.length) { lines.push("", "לא קניתי:"); missing.sort((a, b) => a.name.localeCompare(b.name, "he")).forEach(e => lines.push("• " + e.name + " (" + fmt(e.qty, e.unit) + ")")); }
+  if (missing.length) { lines.push("", "לא קניתי:"); missing.sort((a, b) => a.name.localeCompare(b.name, "he")).forEach(e => lines.push("• " + nameNote(e) + " (" + fmt(e.qty, e.unit) + ")")); }
   else lines.push("הכול נקנה!");
   if (S.view !== "list") go("list");
   if (manyLists()) lines[0] = "סיימתי את הקניות ב" + "רשימת " + listName(S.cur) + " ✅";
   openWhatsApp(lines.join("\n"));
-  Store.setTrip({ active: false, by: S.myId || null, startedAt: S.trip && S.trip.startedAt || null, finishedAt: Date.now(), missing: missing.map(e => e.name) });
-  Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null, missing: missing.map(e => ({ name: e.name, qty: e.qty, unit: e.unit })) });
+  Store.setTrip({ active: false, by: S.myId || null, startedAt: S.trip && S.trip.startedAt || null, finishedAt: Date.now(), missing: missing.map(nameNote) });
+  Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null, missing: missing.map(e => ({ name: e.name, note: e.note || null, qty: e.qty, unit: e.unit })) });
 }
 /* While I'm shopping: items someone else added after I started, still not bought. */
 function addedDuringTrip() {
@@ -1095,7 +1107,7 @@ function outItems() {
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 /* The open list that already has this item waiting to be bought. */
-const waitingOn = (id) => openLists().find(l => { const v = (S.all[l.id] || {})[id]; return v && !v.done; });
+const waitingOn = (id) => openLists().find(l => entriesOf(id, S.all[l.id]).some(v => !v.done));
 function markOut(id, name, cat) {
   if (S.out[id]) { S.pin = id; Store.setOut(id, null).catch(() => {}); S.pin = null; return; }
   const l = waitingOn(id);
@@ -1161,12 +1173,12 @@ function addView() {
     if (!items.length) continue;
     shown += items.length;
     const tile = (i) => {
-      const on = S.list[i.id];
+      const all = entriesOf(i.id), on = all.find(v => !v.done) || all[0], many = all.length > 1;
       return h("button", { class: "tile" + (on ? " on" : S.out[i.id] ? " out" : ""), "data-k": i.id, onclick: () => openSheet(i.id) },
         img(i.photo),
         h("span", { class: "body" },
           h("span", { class: "name", dir: "auto", text: i.name }),
-          h("span", { class: "foot" }, S.out[i.id] && !(on && !on.done) ? h("span", { class: "flag", text: "נגמר" }) : h("span", { text: on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
+          h("span", { class: "foot" }, S.out[i.id] && !(on && !on.done) ? h("span", { class: "flag", text: "נגמר" }) : h("span", { text: many ? (all.length === 2 ? "פעמיים" : all.length + " פעמים") + " ברשימה" : on ? (on.done ? "בעגלה" : "ברשימה") : unitOf(i.unit).label }), on && !many ? h("span", { class: "qty", text: fmt(on.qty, on.unit) }) : null)));
     };
     const parts = bySection(c, items);
     out.push(h("section", { class: "group" }, h("h2", { text: c.name }),
@@ -1202,7 +1214,7 @@ function loadHist() {
 function purchases(evs) {
   const stacks = {}, out = [];
   evs.slice().sort((a, b) => a.at - b.at).forEach(e => {
-    const k = (e.list || MAIN) + "~" + e.item, st = stacks[k] = stacks[k] || [];
+    const k = (e.list || MAIN) + "~" + (e.entry || e.item), st = stacks[k] = stacks[k] || [];
     if (e.type === "bought") { st.push(e); out.push(e); }
     else if (e.type === "unbought" && st.length && e.at - st[st.length - 1].at < DAY / 2) { const b = st.pop(); out.splice(out.indexOf(b), 1); }
   });
@@ -1245,7 +1257,7 @@ function shopRow(t) {
     h("span", { class: "num", text: itemsText(t.items.length) })));
 }
 function shopView(t, catOf) {
-  const line = (e) => h("li", {}, h("div", { class: "srow" }, h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: e.name })), e.qty != null && e.unit ? h("span", { class: "qty", text: fmt(e.qty, e.unit) }) : null));
+  const line = (e) => h("li", {}, h("div", { class: "srow" }, h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: e.name }), e.note ? h("span", { class: "meta", dir: "auto", text: e.note }) : null), e.qty != null && e.unit ? h("span", { class: "qty", text: fmt(e.qty, e.unit) }) : null));
   const times = t.loose ? null : t.end ? hhmm(t.start) + " עד " + hhmm(t.end) : "התחלה ב-" + hhmm(t.start);
   const out = [
     h("div", { class: "summary" }, h("strong", { text: shopDate(t.start) }), h("button", { class: "btn small", onclick: () => { S.shopOpen = null; render(); window.scrollTo(0, S.statsY || 0); } }, "חזרה")),
@@ -1549,15 +1561,18 @@ function addCategory() {
 }
 
 /* ---------- amount sheet ---------- */
-function openSheet(id) {
-  const found = findItem(id), ran = S.out[id];
+function openSheet(id, another) {
+  const found = findItem(id), ran = S.out[baseId(id)], all = entriesOf(id);
   let on = S.list[id];
-  if (on && on.done && ran) on = null; // bought last time and ran out since: it goes on the list again
-  if (!found && !on && !ran) return;
+  if (another) { on = null; id = S.list[baseId(id)] ? uid(baseId(id) + "__") : baseId(id); }
+  else if (!on && all.length) { on = all.find(v => !v.done) || all[0]; id = on.id; }
+  if (on && on.done && ran) { on = null; if (S.view !== "list" && !S.list[baseId(id)]) id = baseId(id); } // bought last time and ran out since: it goes on the list again
+  const like = on || ran || all[0]; // an item that isn't in the catalog: its name and category
+  if (!found && !like) return;
   const unit = on ? on.unit : found ? found.item.unit : "pcs";
   S.sheet = {
-    lid: S.cur, id, name: found ? found.item.name : (on || ran).name, free: !found, again: !on,
-    cat: found ? found.cat.id : (on || ran).cat || "other", catName: found ? found.cat.name : ((on || ran).catName || "אחר"),
+    lid: S.cur, id, name: found ? found.item.name : like.name, free: !found, own: !found || isExtra(id), extra: !!another, again: !on,
+    cat: found ? found.cat.id : like.cat || "other", catName: found ? found.cat.name : (like.catName || "אחר"),
     unit, qty: on ? +on.qty : unitOf(unit).presets[0], note: on ? (on.note || "") : "", onList: !!on,
     photo: on ? validPhoto(on.photo) : null,
   };
@@ -1567,7 +1582,7 @@ function openFree(name) {
   const oc = openCat();
   const existing = Object.entries(S.list).find(([, v]) => v.name === name && !findItem(v.itemId));
   if (existing) return openSheet(existing[0]);
-  S.sheet = { lid: S.cur, id: uid("f_"), name, free: true, cat: oc ? oc.id : "other", catName: oc ? oc.name : "אחר", unit: "pcs", qty: 1, note: "", onList: false, photo: null };
+  S.sheet = { lid: S.cur, id: uid("f_"), name, free: true, own: true, cat: oc ? oc.id : "other", catName: oc ? oc.name : "אחר", unit: "pcs", qty: 1, note: "", onList: false, photo: null };
   S.confirm = null; S.sheetY = window.scrollY; render(); renderSheet(true);
 }
 function closeSheet() {
@@ -1642,7 +1657,7 @@ function setUnit(u) {
 function bump(d) { const s = S.sheet, u = unitOf(s.unit); s.qty = Math.max(u.min, +(s.qty + d * u.step).toFixed(2)); renderSheet(); }
 function sheetPhoto(id) {
   const s = S.sheet; if (!s) return;
-  if (!s.free) { editCat(cat => { const i = findIn(cat, s.id); if (i) i.photo = id; }); return; }
+  if (!s.own) { editCat(cat => { const i = findIn(cat, s.id); if (i) i.photo = id; }); return; }
   s.photo = id;
   const prev = (S.all[s.lid] || {})[s.id];
   if (prev) Store.setItem(s.id, { ...prev, photo: id }, s.lid).catch(() => {});
@@ -1650,12 +1665,12 @@ function sheetPhoto(id) {
 }
 function saveSheet() {
   const s = S.sheet, was = (S.all[s.lid] || {})[s.id], prev = s.again && was && was.done ? null : was;
-  const data = { itemId: s.id, name: s.name, cat: s.cat, catName: s.catName, qty: s.qty, unit: s.unit, note: s.note.trim(), done: prev ? !!prev.done : false, by: prev ? (prev.by || null) : (S.myId || null), at: prev ? (prev.at || Date.now()) : Date.now() };
-  if (s.free && s.photo) data.photo = s.photo;
+  const data = { itemId: baseId(s.id), name: s.name, cat: s.cat, catName: s.catName, qty: s.qty, unit: s.unit, note: s.note.trim(), done: prev ? !!prev.done : false, by: prev ? (prev.by || null) : (S.myId || null), at: prev ? (prev.at || Date.now()) : Date.now() };
+  if (s.own && s.photo) data.photo = s.photo;
   if (!prev) Store.logEvent("added", { ...data, id: s.id }, s.lid);
   else if (prev.qty !== data.qty || prev.unit !== data.unit) Store.logEvent("changed", { ...data, id: s.id }, s.lid);
   Store.setItem(s.id, data, s.lid).then(() => {}, () => {});
-  if (S.out[s.id]) Store.setOut(s.id, null).catch(() => {}); // taken care of
+  if (S.out[baseId(s.id)]) Store.setOut(baseId(s.id), null).catch(() => {}); // taken care of
   toast((prev ? "עודכן: " : "נוסף: ") + s.name + ", " + fmt(s.qty, s.unit));
   closeSheet();
 }
@@ -1675,14 +1690,23 @@ function renderSheet(focus) {
 }
 function sheetParts(s) {
   const u = unitOf(s.unit);
-  const photo = s.free ? s.photo : (findItem(s.id) || { item: {} }).item.photo;
+  const photo = s.own ? s.photo : (findItem(s.id) || { item: {} }).item.photo;
   const picker = photoPicker("sheet-photo", photo ? "החלפת תמונה" : "הוספת תמונה", sheetPhoto, "btn small");
+  // Already on the list: pick which one to edit, or add another of the same item.
+  const all = entriesOf(s.id, S.all[s.lid]);
+  const which = all.length && !(s.again && !s.extra) ? h("div", {}, h("span", { class: "label", text: all.length === 1 ? "כבר ברשימה" : "ברשימה " + all.length + " פעמים" }),
+    h("div", { class: "chips wrapping" },
+      all.map(v => h("button", { class: "chip", dir: "auto", "aria-pressed": String(v.id === s.id), onclick: () => { if (v.id !== s.id) openSheet(v.id); } }, (v.note ? v.note + " · " : "") + fmt(v.qty, v.unit))),
+      h("button", { class: "chip another", "aria-pressed": String(!!s.extra), onclick: () => { if (!s.extra) openSheet(s.id, true); } }, "+ עוד אחד"))) : null;
+  const note = h("div", {}, h("label", { class: "label", for: "sheet-note", text: s.extra ? "במה הוא שונה?" : "הערה (לא חובה)" }),
+    h("input", { class: "note-in", id: "sheet-note", dir: "auto", placeholder: s.extra ? "למשל: לסלט" : "למשל: בשלים, אורגני", value: s.note, autocomplete: "off", oninput: (e) => (s.note = e.target.value), onkeydown: (e) => { if (e.key === "Enter") saveSheet(); } }));
   return [
     h("div", { class: "backdrop", onclick: closeSheet }),
     h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "כמות של " + s.name }, h("div", { class: "wrap" },
       h("div", { class: "sheet-head" },
         h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (manyLists() ? " · " + (s.onList ? "כבר ב" : "ל") + "רשימת " + (listName(s.lid) || "") : s.onList ? " · ברשימה" : "") })),
         h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה", onclick: closeSheet }, "✕")),
+      which, s.extra ? note : null,
       (photo || picker) ? h("div", { class: "photo" }, img(photo), h("div", { class: "acts" }, picker,
         photo && Store.assets ? h("button", { class: "btn small", onclick: () => sheetPhoto(null) }, "הסרת התמונה") : null)) : null,
       h("div", { class: "scale" },
@@ -1691,8 +1715,7 @@ function sheetParts(s) {
         h("button", { "aria-label": "יותר", onclick: () => bump(1) }, "+")),
       h("div", {}, h("span", { class: "label", text: "כמויות מהירות" }), h("div", { class: "chips wrapping" }, u.presets.map(p => h("button", { class: "chip", "aria-pressed": String(+s.qty === p), onclick: () => { s.qty = p; renderSheet(); } }, fmt(p, s.unit))))),
       h("div", {}, h("span", { class: "label", text: "יחידת מידה" }), h("div", { class: "chips wrapping" }, Object.entries(UNITS).map(([k, x]) => h("button", { class: "chip", "aria-pressed": String(s.unit === k), onclick: () => setUnit(k) }, x.label)))),
-      h("div", {}, h("label", { class: "label", for: "sheet-note", text: "הערה (לא חובה)" }),
-        h("input", { class: "note-in", id: "sheet-note", dir: "auto", placeholder: "למשל: בשלים, אורגני", value: s.note, autocomplete: "off", oninput: (e) => (s.note = e.target.value), onkeydown: (e) => { if (e.key === "Enter") saveSheet(); } })),
+      s.extra ? null : note,
       h("div", { class: "sheet-actions" },
         s.onList ? h("button", { class: "btn danger" + (armed("sheet-remove") ? " armed" : ""), onclick: removeFromSheet }, armed("sheet-remove") ? "הקישו שוב להסרה" : "הסרה") : null,
         h("button", { class: "btn primary", onclick: saveSheet }, s.onList ? "שמירה · " + fmt(s.qty, s.unit) : "הוספה לרשימה · " + fmt(s.qty, s.unit)))))];

@@ -22,6 +22,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 - **נתונים**: recent shopping trips (date, how long, what was bought), top items and categories.
 - Amounts with − / + buttons, quick amounts, and units: ק״ג, גרם, יח׳, מארז, ליטר, בקבוק.
 - An optional note on each item.
+- The same item more than once on a list (שמן זית for cooking and for salads), each with its own amount, note and photo.
 - A photo on any item, taken with the camera or picked from the photo library. In the list, a camera next to the name opens it full size.
 - **אחר** is an open category: type any item that isn't in the catalog.
 - Checked items move to "בעגלה" and can be cleared together.
@@ -72,4 +73,4 @@ The first phone to connect starts the shared catalog from its own saved catalog 
   - To take items out on those phones too, list them in the top-level `removed` as `{ id, since: <new version> }`.
   - A category's `nameSince: <new version>` renames it; top-level `orderSince: <new version>` applies the file's category order; `wipeSince: <new version>` clears the shared list, history and shopping status once (catalog, names and photos stay). An item's `nameSince: <v>` renames it and `moveSince: <v>` moves it to the category it's listed under in the file; items already on the list follow (category and name), nothing is removed from the list.
   - `sections` (ירקות/פירות, חלבי/בשרי/פרווה) currently split ירקות and מקרר.
-- list items, keyed by catalog item id (or `f_…` for free-text items): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`
+- list items, keyed by catalog item id (or `f_…` for free-text items; a second one of the same item is `<item id>__<random>`, and its photo stays with that entry): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`
