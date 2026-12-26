@@ -134,7 +134,6 @@ li:first-child > .srow { border-top: 0; }
 .row.done .check svg { opacity: 1; }
 .row-main { flex: 1; min-width: 0; border: 0; background: transparent; text-align: start; padding-block: 10px; padding-inline: 0 14px; display: flex; align-items: center; gap: 12px; }
 .thumb { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--sunk); }
-.row.done .thumb { opacity: .5; }
 .row-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .row-text .name { font-weight: 500; overflow-wrap: anywhere; }
 .row-text .meta { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -885,13 +884,11 @@ function listRow(e) {
   const meta = [e.note, byline(e)].filter(Boolean).join(" · ");
   const isNew = !e.done && addedDuringTrip().some(x => x.id === e.id);
   const pic = photoFor(e.id, e), show = (ev) => { ev.stopPropagation(); openPhoto(pic, e); };
-  const thumb = img(pic, "thumb");
   const li = h("li", { class: "row" + (e.done ? " done" : ""), "data-id": e.id },
     h("button", { class: "swipe-del", tabindex: "-1", "aria-hidden": "true", onclick: () => swipeDelete(li, e) }, h("span", { text: "מחיקה" })),
     h("div", { class: "row-inner" },
     h("button", { class: "check", "aria-pressed": String(!!e.done), "aria-label": (e.done ? "החזר לרשימה: " : "סמן שנקנה: ") + e.name, onclick: () => toggle(e) }, h("span", { html: CHECK_SVG })),
     h("div", { class: "row-main", onclick: () => openSheet(e.id) },
-      thumb ? h("span", { style: "display:contents", onclick: show }, thumb) : null,
       h("span", { class: "row-text" }, h("span", { class: "name-line" },
         h("button", { class: "name", dir: "auto", "aria-label": "עריכת " + e.name }, e.name, isNew ? h("span", { class: "badge", text: "חדש" }) : null),
         pic ? h("button", { class: "cam", "aria-label": "הצגת התמונה של " + e.name, html: CAM_SVG, onclick: show }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
