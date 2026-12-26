@@ -172,6 +172,7 @@ li:first-child > .srow { border-top: 0; }
 .mlists .btn { min-height: 40px; }
 .tiles3 .stat b.text { font-size: 1.15rem; line-height: 1.55; }
 
+.btn.back { min-height: 40px; margin-bottom: 10px; color: var(--accent); }
 .chip.another { border-style: dashed; border-color: var(--accent); color: var(--accent); }
 /* A list item's photo: camera next to the name, opens the picture full size */
 .row-main { cursor: pointer; }
@@ -1566,6 +1567,7 @@ function addCategory() {
 
 /* ---------- amount sheet ---------- */
 function openSheet(id, another) {
+  const back = another ? S.sheet : null; // pressed + עוד אחד by mistake: the way back, with any changes made there
   const found = findItem(id), ran = S.out[baseId(id)], all = entriesOf(id);
   let on = S.list[id];
   if (another) { on = null; id = S.list[baseId(id)] ? uid(baseId(id) + "__") : baseId(id); }
@@ -1575,7 +1577,7 @@ function openSheet(id, another) {
   if (!found && !like) return;
   const unit = on ? on.unit : found ? found.item.unit : "pcs";
   S.sheet = {
-    lid: S.cur, id, name: found ? found.item.name : like.name, free: !found, own: !found || isExtra(id), again: !on,
+    lid: S.cur, id, name: found ? found.item.name : like.name, free: !found, own: !found || isExtra(id), again: !on, back,
     cat: found ? found.cat.id : like.cat || "other", catName: found ? found.cat.name : (like.catName || "אחר"),
     unit, qty: on ? +on.qty : unitOf(unit).presets[0], note: on ? (on.note || "") : "", onList: !!on,
     photo: on ? validPhoto(on.photo) : null,
@@ -1708,7 +1710,8 @@ function sheetParts(s) {
     h("div", { class: "backdrop", onclick: closeSheet }),
     h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "כמות של " + s.name }, h("div", { class: "wrap" },
       h("div", { class: "sheet-head" },
-        h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (manyLists() ? " · " + (s.onList ? "כבר ב" : "ל") + "רשימת " + (listName(s.lid) || "") : s.onList ? " · ברשימה" : "") })),
+        h("div", {}, s.back ? h("button", { class: "btn small back", onclick: () => { S.sheet = s.back; S.confirm = null; renderSheet(true); } }, h("span", { "aria-hidden": "true", text: "→" }), "חזרה") : null,
+          h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (manyLists() ? " · " + (s.onList ? "כבר ב" : "ל") + "רשימת " + (listName(s.lid) || "") : s.onList ? " · ברשימה" : "") })),
         h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה", onclick: closeSheet }, "✕")),
       which,
       (photo || picker) ? h("div", { class: "photo" }, img(photo), h("div", { class: "acts" }, picker,
