@@ -173,6 +173,20 @@ li:first-child > .srow { border-top: 0; }
 .mlists .btn { min-height: 40px; }
 .tiles3 .stat b.text { font-size: 1.15rem; line-height: 1.55; }
 
+/* A list item's photo: camera next to the name, opens the picture full size */
+.row-main { cursor: pointer; }
+.name-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.name-line .name { border: 0; background: none; padding: 0; text-align: start; min-width: 0; }
+.cam { flex: none; width: 44px; height: 44px; margin-block: -10px; border: 0; background: none; color: var(--accent); display: grid; place-items: center; }
+.cam svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.viewer { position: fixed; inset: 0; z-index: 22; background: rgba(0, 0, 0, .92); display: grid; grid-template-rows: auto minmax(0, 1fr); padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+.viewer .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.viewer h2 { margin: 0; font-family: var(--f-display); font-size: 1.3rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.viewer p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.viewer .icon-btn { width: 44px; height: 44px; font-size: 1.1rem; }
+.viewer .pic { position: relative; min-height: 0; display: grid; place-items: center; color: var(--muted); }
+.viewer .big { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: rgb(0, 0, 0); }
+
 /* What ran out */
 .outs li { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); }
 .outs li:first-child { border-top: 0; }
@@ -304,7 +318,7 @@ const S = {
   hist: null, histLoading: false, statRange: 30, statItem: null,
   /* Several lists, one catalog. "main" is the original list; `list` and `trip` below always mean the list on screen. */
   lists: [], all: {}, trips: {}, want: "main", lq: "", out: {}, // out: what ran out at home, { itemId: { name, cat, catName, by, at } }
-  manage: false, shopOpen: null, shopsAll: false,
+  manage: false, photo: null, shopOpen: null, shopsAll: false,
   get cur() { const o = openLists(); return (o.find(l => l.id === this.want) || o[0]).id; },
   get list() { return this.all[this.cur] || (this.all[this.cur] = {}); },
   get trip() { return this.trips[this.cur] || null; }, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
@@ -596,7 +610,7 @@ const Store = {
   },
   onUser(u) {
     this.unsubscribe();
-    S.catLoaded = S.listLoaded = S.moreLoaded = S.listsLoaded = false; S.lists = []; S.all = {}; S.trips = {}; S.out = {}; S.manage = false; S.error = null; S.stale = false;
+    S.catLoaded = S.listLoaded = S.moreLoaded = S.listsLoaded = false; S.lists = []; S.all = {}; S.trips = {}; S.out = {}; S.manage = false; S.photo = null; S.error = null; S.stale = false;
     if (!u) { S.mode = "signin"; S.myId = null; S.me = null; this.db = null; this.assets = null; render(); return; }
     S.mode = "db"; S.myId = u.uid; S.me = u.email; this.db = this.fs; this.assets = CloudPhotos;
     try { if (u.email) localStorage.setItem("basket-email", u.email); } catch (e) {}
@@ -870,13 +884,17 @@ function byline(v) {
 function listRow(e) {
   const meta = [e.note, byline(e)].filter(Boolean).join(" · ");
   const isNew = !e.done && addedDuringTrip().some(x => x.id === e.id);
+  const pic = photoFor(e.id, e), show = (ev) => { ev.stopPropagation(); openPhoto(pic, e); };
+  const thumb = img(pic, "thumb");
   const li = h("li", { class: "row" + (e.done ? " done" : ""), "data-id": e.id },
     h("button", { class: "swipe-del", tabindex: "-1", "aria-hidden": "true", onclick: () => swipeDelete(li, e) }, h("span", { text: "מחיקה" })),
     h("div", { class: "row-inner" },
     h("button", { class: "check", "aria-pressed": String(!!e.done), "aria-label": (e.done ? "החזר לרשימה: " : "סמן שנקנה: ") + e.name, onclick: () => toggle(e) }, h("span", { html: CHECK_SVG })),
-    h("button", { class: "row-main", onclick: () => openSheet(e.id), "aria-label": "עריכת " + e.name },
-      img(photoFor(e.id, e), "thumb"),
-      h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto" }, e.name, isNew ? h("span", { class: "badge", text: "חדש" }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
+    h("div", { class: "row-main", onclick: () => openSheet(e.id) },
+      thumb ? h("span", { style: "display:contents", onclick: show }, thumb) : null,
+      h("span", { class: "row-text" }, h("span", { class: "name-line" },
+        h("button", { class: "name", dir: "auto", "aria-label": "עריכת " + e.name }, e.name, isNew ? h("span", { class: "badge", text: "חדש" }) : null),
+        pic ? h("button", { class: "cam", "aria-label": "הצגת התמונה של " + e.name, html: CAM_SVG, onclick: show }) : null), meta ? h("span", { class: "meta", dir: "auto", text: meta }) : null),
       h("span", { class: "qty", text: fmt(e.qty, e.unit) }))));
   enableSwipe(li, e);
   return li;
@@ -1556,9 +1574,17 @@ function openFree(name) {
   S.confirm = null; S.sheetY = window.scrollY; render(); renderSheet(true);
 }
 function closeSheet() {
-  const was = S.sheet || S.manage; S.sheet = null; S.manage = false; renderSheet();
+  const was = S.sheet || S.manage || S.photo; S.sheet = null; S.manage = false; S.photo = null; renderSheet();
   // Typing a note opens the keyboard, which can shift the page behind the sheet; put it back.
   if (was && S.sheetY != null && window.scrollY !== S.sheetY) window.scrollTo(0, S.sheetY);
+}
+/* ---------- a photo, full size ---------- */
+function openPhoto(id, e) { S.photo = { id, name: e.name, note: e.note || "" }; S.sheet = null; S.manage = false; S.sheetY = window.scrollY; renderSheet(true); }
+function photoParts(p) {
+  return [h("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-label": "תמונה של " + p.name, onclick: closeSheet },
+    h("div", { class: "bar-top" }, h("div", {}, h("h2", { dir: "auto", text: p.name }), p.note ? h("p", { dir: "auto", text: p.note }) : null),
+      h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירת התמונה" }, "✕")),
+    h("div", { class: "pic" }, h("span", { text: "טוען תמונה…" }), img(p.id, "big")))];
 }
 /* ---------- managing the lists ---------- */
 function openManage() { S.manage = true; S.sheet = null; S.confirm = null; S.sheetY = window.scrollY; renderSheet(true); }
@@ -1644,6 +1670,7 @@ function removeFromSheet() {
 }
 function renderSheet(focus) {
   const root = $("#sheet-root"), s = S.sheet;
+  if (S.photo) { redraw(root, () => photoParts(S.photo)); if (focus) $("#sheet-close").focus({ preventScroll: true }); return; }
   if (S.manage) { redraw(root, manageSheet); if (focus) $("#sheet-close").focus({ preventScroll: true }); return; }
   if (!s) { root.replaceChildren(); return; }
   redraw(root, () => sheetParts(s));
@@ -1679,7 +1706,7 @@ function sheetParts(s) {
    to the app, compare the saved copy with the one on GitHub; if it changed, refresh once. */
 let lastUpdateCheck = 0;
 async function checkForUpdate() {
-  if (Date.now() - lastUpdateCheck < 60e3 || document.hidden || S.sheet || S.manage) return;
+  if (Date.now() - lastUpdateCheck < 60e3 || document.hidden || S.sheet || S.manage || S.photo) return;
   lastUpdateCheck = Date.now();
   try {
     const url = location.pathname;
@@ -1692,7 +1719,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 setTimeout(checkForUpdate, 3000);
 
 document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.manage)) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.manage || S.photo)) closeSheet(); });
 try { S.want = localStorage.getItem("basket-cur") || MAIN; } catch (e) {}
 // The search bar in the list sticks right under the header, whatever its height.
 const setHead = () => document.documentElement.style.setProperty("--head", document.querySelector("header.top").offsetHeight + "px");
