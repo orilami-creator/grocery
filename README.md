@@ -16,6 +16,9 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 ## Features
 
 - Tabs: **רשימה** (the shopping list), **הוספה** (pick from the catalog), **קטלוג** (edit categories and items).
+- Several lists (סופר, קצב…) that share one catalog: open, rename, close, reopen and delete them in **ניהול רשימות**. Each has its own items and its own התחלתי / סיימתי.
+- A search bar inside the list that stays in reach while scrolling.
+- **נתונים**: recent shopping trips (date, how long, what was bought), top items and categories.
 - Amounts with − / + buttons, quick amounts, and units: ק״ג, גרם, יח׳, מארז, ליטר, בקבוק.
 - An optional note on each item.
 - A photo on any item, taken with the camera or picked from the photo library.
@@ -47,7 +50,9 @@ Setup, once:
 
 The config values are not secret: access is controlled by the rules in step 4.
 
-How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per list item), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL), `history/<id>` (`{ type, item, name, qty, unit, by, at }`, one per added / changed / bought / unbought / removed / started / finished, for the נתונים tab), `shopping/status` (`{ active, by, startedAt, finishedAt, missing }`, the התחלתי / סיימתי bar).
+How it's stored in Firestore: `catalog/main` (the whole catalog), `list/<itemId>` (one document per item on the original list), `lists/<listId>` (`{ name, at, closed?, deleted? }`; the original list is `main` and has no document until renamed or closed), `listItems/<listId>~<itemId>` (items on the other lists, same shape plus `list`), `people/<uid>` (`{ name }`, shown as "נוסף על ידי…"), `photos/<id>` (`{ data }`, a small JPEG as a data URL), `history/<id>` (`{ type, item, name, qty, unit, by, at, list?, listName?, missing? }`, one per added / changed / bought / unbought / removed / started / finished, for the נתונים tab), `shopping/status` (`{ active, by, startedAt, finishedAt, missing }`, the התחלתי / סיימתי bar of the original list), `shopping/<listId>` (the same for the other lists).
+
+The trips in נתונים are worked out from `history`: what was bought between `started` and `finished` on the same list. Purchases made without pressing התחלתי are grouped by day, with no duration.
 
 התחלתי records the start time (no message). סיימתי opens WhatsApp with a ready message listing what wasn't bought; you tap Send. The number to send to is saved per phone (קטלוג → וואטסאפ); without one, WhatsApp asks which chat.
 

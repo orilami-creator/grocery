@@ -61,7 +61,8 @@ header.top .wrap { padding-block: 14px 10px; display: grid; gap: 12px; }
 .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .count { font-size: .75rem; background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 7px; font-variant-numeric: tabular-nums; }
 
-main .wrap { padding-block: 16px 120px; display: grid; gap: 22px; }
+main .wrap { padding-block: 16px 120px; display: flex; flex-direction: column; gap: 22px; }
+main .wrap > * { min-width: 0; }
 
 .banner { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .88rem; color: var(--muted); }
 .banner.warn { border-color: var(--danger); color: var(--ink); }
@@ -152,6 +153,25 @@ li:first-child > .srow { border-top: 0; }
 .empty h2 { margin: 0; font-family: var(--f-display); font-size: 1.35rem; font-weight: 600; }
 .empty p { margin: 0; color: var(--muted); max-width: 32ch; }
 
+/* Lists: switcher, manager, search inside the list */
+.lists { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.lists::-webkit-scrollbar { display: none; }
+.lists button { flex: none; min-height: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: .95rem; display: inline-flex; align-items: center; gap: 8px; max-width: 14em; }
+.lists button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lists button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.lists .n { font-size: .78rem; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
+.lists .manage { background: transparent; border-style: dashed; color: var(--muted); font-weight: 500; }
+.find { position: sticky; top: calc(var(--head, 110px) + env(safe-area-inset-top, 0px)); z-index: 4; background: var(--bg); padding-block: 8px; margin-block: -8px; display: flex; gap: 8px; }
+.find .search { flex: 1; min-width: 0; }
+.find .search::-webkit-search-cancel-button { display: none; }
+.find .icon-btn { width: 48px; height: auto; border-radius: 12px; font-size: 1rem; }
+.mlists { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mlists li { display: flex; gap: 8px; align-items: center; }
+.mlists input { flex: 1; min-width: 0; width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+.mlists .name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+.mlists .btn { min-height: 40px; }
+.tiles3 .stat b.text { font-size: 1.15rem; line-height: 1.55; }
+
 /* Add view */
 .search { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
@@ -163,7 +183,7 @@ li:first-child > .srow { border-top: 0; }
 .tile img { width: 100%; aspect-ratio: 4 / 3; max-width: 100%; object-fit: cover; display: block; background: var(--sunk); }
 .tile .body { padding: 10px 12px 12px; display: grid; gap: 6px; }
 .tile .name { font-weight: 500; overflow-wrap: anywhere; }
-.tile .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+.tile .foot { min-height: 1.7rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
 .tile.on { border-color: var(--accent); background: var(--accent-soft); }
 .tile .qty { font-size: .78rem; padding: 1px 6px; }
 .free { background: var(--surface); border: 1px dashed var(--accent); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
@@ -199,8 +219,8 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .open-note { margin: 0; font-size: .88rem; color: var(--muted); }
 
 /* Sheet */
-.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 20; animation: fade .15s ease; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto; animation: rise .2s ease; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 20; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .sheet .wrap { padding-block: 18px 0; display: grid; gap: 16px; }
 .sheet-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .sheet-head h2 { margin: 0; font-family: var(--f-display); font-size: 1.45rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
@@ -223,8 +243,7 @@ form.inline input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10p
 .toast button { border: 0; background: none; color: var(--accent-ink); font-weight: 700; text-decoration: underline; padding: 4px 2px; }
 .toast { display: flex; align-items: center; gap: 12px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: .9rem; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
 
-@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
-@keyframes fade { from { opacity: 0; } }
+#sheet-root:not(:empty) ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); } /* keep clear of the sheet's buttons */
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 
@@ -269,14 +288,34 @@ const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" strok
 const CAM_SVG = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
 const S = {
-  mode: "loading", catLoaded: false, listLoaded: false, stale: false, error: null,
-  catalog: { categories: [] }, list: {},
+  mode: "loading", catLoaded: false, listLoaded: false, moreLoaded: false, listsLoaded: false, stale: false, error: null,
+  catalog: { categories: [] },
   view: "list", filter: "all", q: "", sheet: null, confirm: null, drafts: {}, uploading: null,
   myId: null, names: {}, genders: {}, me: null, notice: null,
   hist: null, histLoading: false, statRange: 30, statItem: null,
-  trip: null, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
+  /* Several lists, one catalog. "main" is the original list; `list` and `trip` below always mean the list on screen. */
+  lists: [], all: {}, trips: {}, want: "main", lq: "", manage: false, shopOpen: null, shopsAll: false,
+  get cur() { const o = openLists(); return (o.find(l => l.id === this.want) || o[0]).id; },
+  get list() { return this.all[this.cur] || (this.all[this.cur] = {}); },
+  get trip() { return this.trips[this.cur] || null; }, // { active, by, startedAt, finishedAt, missing: [..] } shared between the phones
   signup: false, authErr: null, authBusy: false, pendingName: "",
 };
+
+/* ---------- lists ---------- */
+const MAIN = "main";
+/* Every list, oldest first. The original list has no saved details until it is renamed or closed. */
+function allLists() {
+  const saved = S.lists.filter(l => l.id !== MAIN), main = S.lists.find(l => l.id === MAIN);
+  return [{ name: "סופר", at: 0, ...main, id: MAIN }, ...saved.sort((a, b) => (a.at || 0) - (b.at || 0))].filter(l => !l.deleted);
+}
+function openLists() { const a = allLists(), o = a.filter(l => !l.closed); return o.length ? o : a.length ? a.slice(0, 1) : [{ id: MAIN, name: "סופר" }]; }
+function listName(id) { const l = allLists().find(l => l.id === id); return l ? l.name : null; }
+const manyLists = () => allLists().length > 1;
+function pickList(id) {
+  S.want = id; S.lq = ""; S.confirm = null;
+  try { localStorage.setItem("basket-cur", id); } catch (e) {}
+  render();
+}
 
 /* ---------- helpers ---------- */
 const $ = (s) => document.querySelector(s);
@@ -302,9 +341,13 @@ const unitOf = (u) => UNITS[u] || UNITS.pcs;
 const num = (q) => String(Number((+q).toFixed(2)));
 const fmt = (q, u) => num(q) + " " + unitOf(u).label;
 const validPhoto = (p) => typeof p === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(p) ? p : null;
+let imgPool = null;
 function img(id, cls) {
   const p = validPhoto(id); if (!p) return null;
-  const el = h("img", { class: cls, alt: "", onerror: (e) => { e.target.style.visibility = "hidden"; } });
+  // Reuse the picture already on screen, so a redraw doesn't make it blink.
+  const old = imgPool && imgPool.get(p + "|" + (cls || ""));
+  if (old && old.length) return old.pop();
+  const el = h("img", { "data-p": p + "|" + (cls || ""), class: cls, alt: "", onerror: (e) => { e.target.style.visibility = "hidden"; } });
   const A = Store.assets;
   if (A && typeof A.url === "function") {
     const u = A.urls[p];
@@ -321,12 +364,13 @@ function toast(msg, action) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), action ? 5000 : 2600);
 }
 /* Remove list entries, with an undo in the toast. */
-function removeEntries(ids, msg) {
-  const saved = ids.map(id => [id, S.list[id]]).filter(([, v]) => v);
+function removeEntries(ids, msg, lid = S.cur) {
+  const from = S.all[lid] || {};
+  const saved = ids.map(id => [id, from[id]]).filter(([, v]) => v);
   // Bought items leaving the list are not news; items removed before buying are.
-  const evs = saved.filter(([, v]) => !v.done).map(([id, v]) => Store.logEvent("removed", { ...v, id }));
-  saved.forEach(([id]) => Store.removeItem(id).catch(() => {}));
-  toast(msg, { label: "ביטול", run: () => { Store.unlogEvents(evs); saved.forEach(([id, v]) => Store.setItem(id, v).catch(() => {})); } });
+  const evs = saved.filter(([, v]) => !v.done).map(([id, v]) => Store.logEvent("removed", { ...v, id }, lid));
+  saved.forEach(([id]) => Store.removeItem(id, lid).catch(() => {}));
+  toast(msg, { label: "ביטול", run: () => { Store.unlogEvents(evs); saved.forEach(([id, v]) => Store.setItem(id, v, lid).catch(() => {})); } });
 }
 function clearAll() {
   if (!armed("clear-all")) return arm("clear-all");
@@ -542,13 +586,13 @@ const Store = {
   },
   onUser(u) {
     this.unsubscribe();
-    S.catLoaded = S.listLoaded = false; S.error = null; S.stale = false;
+    S.catLoaded = S.listLoaded = S.moreLoaded = S.listsLoaded = false; S.lists = []; S.all = {}; S.trips = {}; S.manage = false; S.error = null; S.stale = false;
     if (!u) { S.mode = "signin"; S.myId = null; S.me = null; this.db = null; this.assets = null; render(); return; }
     S.mode = "db"; S.myId = u.uid; S.me = u.email; this.db = this.fs; this.assets = CloudPhotos;
     try { if (u.email) localStorage.setItem("basket-email", u.email); } catch (e) {}
     const name = (S.pendingName || "").trim(); S.pendingName = "";
     if (name) this.fs.doc("people/" + u.uid).set({ name }).catch(() => {});
-    this.catalogChecked = this.listChecked = this.listConfirmed = false; this.relinkPending = null;
+    this.catalogChecked = this.listChecked = this.listConfirmed = this.moreConfirmed = false; this.relinkPending = null;
     this.subscribe(); render();
   },
   unsubscribe() { this.unsubs.forEach(f => { try { f(); } catch (e) {} }); this.unsubs = []; clearTimeout(this.staleTimer); },
@@ -574,21 +618,21 @@ const Store = {
   /* Items on the list keep their category and name from when they were added; after a catalog
      update moves or renames them, bring the list entries along. Nothing is removed. */
   relinkList(cat) {
-    if (this.db && !this.listConfirmed) { this.relinkPending = cat; return; } // wait for the list from the server
+    if (this.db && !(this.listConfirmed && this.moreConfirmed)) { this.relinkPending = cat; return; } // wait for the lists from the server
     this.relinkPending = null;
-    Object.entries(S.list).forEach(([id, v]) => {
+    Object.entries(S.all).forEach(([lid, items]) => Object.entries(items).forEach(([id, v]) => {
       let hit = null; for (const c of cat.categories) for (const i of c.items) if (i.id === id) hit = { c, i };
       if (!hit || (v.cat === hit.c.id && v.name === hit.i.name && v.catName === hit.c.name)) return;
       const nv = { ...v, cat: hit.c.id, catName: hit.c.name, name: hit.i.name };
-      if (this.db) this.setItem(id, nv).catch(() => {}); else S.list[id] = nv;
-    });
+      if (this.db) this.setItem(id, nv, lid).catch(() => {}); else items[id] = nv;
+    }));
   },
   /* Clear the list, the statistics and the shopping status (the catalog, names and photos stay). */
   async wipeData() {
-    for (const col of ["list", "history", "shopping"]) {
+    for (const col of ["list", "listItems", "history", "shopping"]) {
       try { const s = await this.fs.collection(col).get(); s.docs.forEach(d => this.fs.doc(col + "/" + d.id).delete().catch(() => {})); } catch (e) {}
     }
-    S.hist = null; S.trip = null;
+    S.hist = null; S.trips = {};
     try { localStorage.setItem("basket-moved", "1"); } catch (e) {}
   },
   /* Once: if the shared list is empty, bring in what this phone had on its own list. */
@@ -597,7 +641,7 @@ const Store = {
     let moved = false; try { moved = localStorage.getItem("basket-moved") === "1"; } catch (e) {}
     const raw = readLocal();
     if (moved || Object.keys(shared).length || !raw || !raw.list) return;
-    Object.entries(raw.list).forEach(([id, v]) => { if (v && typeof v === "object") this.setItem(id, { ...v, photo: null, by: v.by || S.myId }).catch(() => {}); });
+    Object.entries(raw.list).forEach(([id, v]) => { if (v && typeof v === "object") this.setItem(id, { ...v, photo: null, by: v.by || S.myId }, MAIN).catch(() => {}); });
     try { localStorage.setItem("basket-moved", "1"); } catch (e) {}
   },
   subscribe() {
@@ -620,10 +664,24 @@ const Store = {
     }, fail));
     keep(this.db.collection("list").onSnapshot(...o, (s) => {
       const m = {}; s.docs.forEach(d => { m[d.id] = d.data(); });
-      S.list = m; S.listLoaded = true; if (!s.metadata.fromCache) { confirmedList = true; this.listConfirmed = true; if (this.fb) this.migrateList(m); if (this.relinkPending) this.relinkList(this.relinkPending); }
+      S.all[MAIN] = m; S.listLoaded = true; if (!s.metadata.fromCache) { confirmedList = true; this.listConfirmed = true; if (this.fb) this.migrateList(m); if (this.relinkPending) this.relinkList(this.relinkPending); }
       settle(); this.loadNames(); render();
     }, fail));
-    keep(this.db.doc("shopping/status").onSnapshot((s) => { S.trip = s.exists ? s.data() : null; render(); }, () => {}));
+    // The other lists: their details, their items (all in one collection), and each list's shopping status.
+    keep(this.db.collection("lists").onSnapshot((s) => {
+      S.lists = s.docs.map(d => ({ ...d.data(), id: d.id })).map(l => ({ ...l, name: String(l.name || "ללא שם") }));
+      S.listsLoaded = true; render(); if (S.manage) renderSheet();
+    }, () => { S.listsLoaded = true; render(); }));
+    keep(this.db.collection("listItems").onSnapshot(...o, (s) => {
+      const all = { [MAIN]: S.all[MAIN] || {} };
+      s.docs.forEach(d => { const { list, ...v } = d.data(); if (!list) return; (all[list] = all[list] || {})[d.id.slice(list.length + 1)] = v; });
+      S.all = all; S.moreLoaded = true;
+      if (!s.metadata.fromCache) { this.moreConfirmed = true; if (this.relinkPending) this.relinkList(this.relinkPending); }
+      render(); if (S.manage) renderSheet();
+    }, () => { S.moreLoaded = true; render(); }));
+    keep(this.db.collection("shopping").onSnapshot((s) => {
+      const t = {}; s.docs.forEach(d => { t[d.id === "status" ? MAIN : d.id] = d.data(); }); S.trips = t; render();
+    }, () => {}));
     if (this.fb) keep(this.db.collection("people").onSnapshot((s) => {
       s.docs.forEach(d => { const v = d.data(); S.names[d.id] = typeof v.name === "string" ? v.name : ""; S.genders[d.id] = v.g === "f" || v.g === "m" ? v.g : null; }); render();
     }, () => {}));
@@ -645,15 +703,30 @@ const Store = {
   },
   /* Shopping trip status (התחלתי / סיימתי), shared. */
   setTrip(t) {
-    S.trip = t;
-    if (this.db) return this.db.doc("shopping/status").set(t).catch(() => {});
-    try { localStorage.setItem("basket-trip", JSON.stringify(t)); } catch (e) {}
-    render();
+    const lid = S.cur; S.trips[lid] = t;
+    if (this.db) return this.db.doc("shopping/" + (lid === MAIN ? "status" : lid)).set(t).catch(() => {});
+    this.saveLocal(); render();
   },
+  /* A list's own details: { name, at, closed?, deleted? }. */
+  saveList(l) {
+    const { id, ...data } = l;
+    S.lists = [...S.lists.filter(x => x.id !== id), l]; render();
+    if (this.db) return this.serial("lists/" + id, () => this.db.doc("lists/" + id).set(data));
+    this.saveLocal(); return Promise.resolve();
+  },
+  /* Delete a list for good, with what's on it. The original list leaves a mark, since it exists by default. */
+  dropList(id) {
+    Object.keys(S.all[id] || {}).forEach(k => this.removeItem(k, id).catch(() => {}));
+    if (id === MAIN) return this.saveList({ ...allLists().find(l => l.id === MAIN), deleted: true });
+    S.lists = S.lists.filter(x => x.id !== id); delete S.trips[id]; render();
+    if (this.db) { this.db.doc("shopping/" + id).delete().catch(() => {}); return this.serial("lists/" + id, () => this.db.doc("lists/" + id).delete()); }
+    delete S.all[id]; this.saveLocal(); return Promise.resolve();
+  },
+  itemPath(id, lid) { return lid === MAIN ? "list/" + id : "listItems/" + lid + "~" + id; },
   /* History of what happened to list items, for the נתונים tab. */
-  logEvent(type, e) {
+  logEvent(type, e, lid = S.cur) {
     const at = Date.now();
-    const ev = { type, item: e.itemId || e.id, name: e.name, cat: e.cat || null, catName: e.catName || null, qty: e.qty == null ? null : e.qty, unit: e.unit || null, by: S.myId || null, at };
+    const ev = { type, item: e.itemId || e.id, name: e.name, cat: e.cat || null, catName: e.catName || null, qty: e.qty == null ? null : e.qty, unit: e.unit || null, by: S.myId || null, at, list: lid, listName: listName(lid), ...(e.missing ? { missing: e.missing } : {}) };
     const id = "h" + at.toString(36) + Math.random().toString(36).slice(2, 7);
     if (this.db) this.db.doc("history/" + id).set(ev).catch(() => {});
     else { const all = this.localHistory(); all.push({ id, ...ev }); try { localStorage.setItem("basket-history", JSON.stringify(all.slice(-5000))); } catch (err) {} }
@@ -672,13 +745,13 @@ const Store = {
     if (this.db) return [];
     return this.localHistory();
   },
-  setItem(id, data) {
-    if (this.db) return this.serial("list/" + id, () => this.db.doc("list/" + id).set(data));
-    S.list[id] = data; this.saveLocal(); render(); return Promise.resolve();
+  setItem(id, data, lid = S.cur) {
+    if (this.db) { const p = this.itemPath(id, lid); return this.serial(p, () => this.db.doc(p).set(lid === MAIN ? data : { ...data, list: lid })); }
+    (S.all[lid] = S.all[lid] || {})[id] = data; this.saveLocal(); render(); return Promise.resolve();
   },
-  removeItem(id) {
-    if (this.db) return this.serial("list/" + id, () => this.db.doc("list/" + id).delete());
-    delete S.list[id]; this.saveLocal(); render(); return Promise.resolve();
+  removeItem(id, lid = S.cur) {
+    if (this.db) { const p = this.itemPath(id, lid); return this.serial(p, () => this.db.doc(p).delete()); }
+    if (S.all[lid]) delete S.all[lid][id]; this.saveLocal(); render(); return Promise.resolve();
   },
   saveCatalog(cat) {
     S.catalog = cat; render();
@@ -693,32 +766,49 @@ const Store = {
   },
   async loadLocal() {
     const raw = readLocal();
-    try { S.trip = JSON.parse(localStorage.getItem("basket-trip") || "null"); } catch (e) {}
+    try { const t = JSON.parse(localStorage.getItem("basket-trip") || "null"); if (t) S.trips[MAIN] = t; } catch (e) {} // from before there were several lists
+    if (raw) { S.lists = Array.isArray(raw.lists) ? raw.lists : []; Object.assign(S.trips, raw.trips); }
     const file = await fetchCatalogFile();
     if (raw) {
-      S.catalog = normalizeCatalog(raw.catalog); S.list = raw.list || {};
+      S.catalog = normalizeCatalog(raw.catalog); S.all = { ...raw.more, [MAIN]: raw.list || {} };
       const before = S.catalog.version || 0;
       const merged = file && mergeCatalog(S.catalog, file);
       if (merged) {
-        if ((file.wipeSince || 0) > before) { S.list = {}; S.trip = null; try { localStorage.removeItem("basket-history"); localStorage.removeItem("basket-trip"); } catch (e) {} }
+        if ((file.wipeSince || 0) > before) { S.all = {}; S.trips = {}; try { localStorage.removeItem("basket-history"); localStorage.removeItem("basket-trip"); } catch (e) {} }
         S.catalog = merged; this.relinkList(merged); this.saveLocal();
       }
     } else if (file) {
       // First visit on this device: start from the starter catalog in catalog.json.
       S.catalog = file;
     }
-    S.catLoaded = S.listLoaded = true;
+    S.catLoaded = S.listLoaded = S.moreLoaded = S.listsLoaded = true;
   },
-  saveLocal() { try { localStorage.setItem("basket", JSON.stringify({ catalog: S.catalog, list: S.list })); } catch (e) {} },
+  saveLocal() {
+    const { [MAIN]: list = {}, ...more } = S.all;
+    try { localStorage.setItem("basket", JSON.stringify({ catalog: S.catalog, list, more, lists: S.lists, trips: S.trips })); localStorage.removeItem("basket-trip"); } catch (e) {}
+  },
 };
 
 /* ---------- rendering ---------- */
-function render() {
+/* Redraw one part of the page without the reader noticing: the scroll position, the focused
+   field and the pictures all stay as they were. */
+function redraw(root, build) {
   const a = document.activeElement;
-  const keep = a && a.id && $("#main").contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+  const keep = a && a.id && root.contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+  const y = window.scrollY, strip = root.querySelector(".lists"), x = strip ? strip.scrollLeft : 0;
+  const sheet = root.querySelector(".sheet"), sy = sheet ? sheet.scrollTop : 0;
+  imgPool = new Map();
+  root.querySelectorAll("img[data-p]").forEach(i => { const k = i.dataset.p; if (!imgPool.has(k)) imgPool.set(k, []); imgPool.get(k).unshift(i); });
+  let kids; try { kids = build(); } finally { imgPool = null; }
+  root.replaceChildren(...kids);
+  const strip2 = root.querySelector(".lists"); if (strip2 && x) strip2.scrollLeft = x;
+  const sheet2 = root.querySelector(".sheet"); if (sheet2 && sy) sheet2.scrollTop = sy;
+  if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+  if (window.scrollY !== y) window.scrollTo(0, y);
+}
+function render() {
   renderChrome();
-  $("#main").replaceChildren(...[].concat(view()));
-  if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+  redraw($("#main"), () => [].concat(view()));
 }
 function renderChrome() {
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.view === S.view));
@@ -738,7 +828,7 @@ function view() {
   if (S.mode === "local") out.push(h("div", { class: "banner" + (S.notice ? " warn" : "") }, S.notice || "בגרסה הזו הרשימה נשמרת רק במכשיר הזה. סנכרון בין הטלפונים יתווסף בשלב הבא."));
   if (S.error) out.push(h("div", { class: "banner warn" }, S.error, Store.fb ? h("div", {}, h("button", { class: "btn small", style: "margin-top:8px", onclick: () => Store.auth.signOut() }, "כניסה עם חשבון אחר")) : null));
   else if (S.stale) out.push(h("div", { class: "banner warn" }, "אין עדיין חיבור לרשימה המשותפת. ייתכן שמה שמוצג לא מעודכן."));
-  if (!(S.catLoaded && S.listLoaded)) { if (S.error) return out; out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
+  if (!(S.catLoaded && S.listLoaded && S.moreLoaded && S.listsLoaded)) { if (S.error) return out; out.push(h("div", { class: "empty" }, h("h2", { text: "טוען את הרשימה" }), h("p", { text: "רשימת הקניות והקטלוג שלכם יופיעו כאן." }))); return out; }
   if (S.view === "list") out.push(...listView());
   else if (S.view === "add") out.push(...addView());
   else if (S.view === "stats") out.push(...statsView());
@@ -850,9 +940,10 @@ function finishTrip() {
   if (missing.length) { lines.push("", "לא קניתי:"); missing.sort((a, b) => a.name.localeCompare(b.name, "he")).forEach(e => lines.push("• " + e.name + " (" + fmt(e.qty, e.unit) + ")")); }
   else lines.push("הכול נקנה!");
   if (S.view !== "list") go("list");
+  if (manyLists()) lines[0] = "סיימתי את הקניות ב" + "רשימת " + listName(S.cur) + " ✅";
   openWhatsApp(lines.join("\n"));
   Store.setTrip({ active: false, by: S.myId || null, startedAt: S.trip && S.trip.startedAt || null, finishedAt: Date.now(), missing: missing.map(e => e.name) });
-  Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null });
+  Store.logEvent("finished", { id: "_trip", name: "סיום קניות", qty: missing.length, unit: null, missing: missing.map(e => ({ name: e.name, qty: e.qty, unit: e.unit })) });
 }
 /* While I'm shopping: items someone else added after I started, still not bought. */
 function addedDuringTrip() {
@@ -867,6 +958,7 @@ function addedText(e) {
   return g === "f" ? n + " הוסיפה " + e.name : g === "m" ? n + " הוסיף " + e.name : e.name + " · נוסף על ידי " + n;
 }
 function showRow(id) {
+  if (S.lq) { S.lq = ""; render(); }
   const li = document.querySelector('.row[data-id="' + CSS.escape(id) + '"]'); if (!li) return;
   li.scrollIntoView({ behavior: "smooth", block: "center" });
   li.classList.remove("flash"); li.offsetWidth; li.classList.add("flash");
@@ -889,14 +981,41 @@ function tripBar() {
     h("button", { class: "btn", onclick: startTrip }, "התחלתי"));
 }
 
+/* The open lists, side by side; the gold one is the one on screen. */
+function listBar() {
+  return h("div", { class: "lists", role: "group", "aria-label": "רשימות" },
+    openLists().map(l => {
+      const n = Object.values(S.all[l.id] || {}).filter(v => !v.done).length;
+      return h("button", { "aria-pressed": String(l.id === S.cur), onclick: () => pickList(l.id) }, h("span", { dir: "auto", text: l.name }), n ? h("span", { class: "n", text: String(n) }) : null);
+    }),
+    h("button", { class: "manage", onclick: openManage }, h("span", { text: "ניהול רשימות" })));
+}
+function findBar() {
+  const set = (v) => {
+    S.lq = v; render();
+    // Bring the first results up under the search bar.
+    const bar = $(".find"), prev = bar && bar.previousElementSibling; if (!prev) return;
+    const top = prev.getBoundingClientRect().bottom + window.scrollY + 14 - $("header.top").getBoundingClientRect().bottom;
+    if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+  };
+  return h("div", { class: "find" },
+    h("input", { class: "search", id: "list-search", type: "search", enterkeyhint: "search", placeholder: "חיפוש ברשימה", value: S.lq, autocomplete: "off", "aria-label": "חיפוש ברשימה", oninput: (e) => set(e.target.value), onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); } }),
+    S.lq ? h("button", { class: "icon-btn", "aria-label": "ניקוי החיפוש", onclick: () => { set(""); const i = $("#list-search"); if (i) i.focus({ preventScroll: true }); } }, "✕") : null);
+}
 function listView() {
-  const entries = Object.entries(S.list).map(([id, v]) => ({ ...v, id }));
-  if (!entries.length) return [tripBar(), h("div", { class: "empty" },
+  const every = Object.entries(S.list).map(([id, v]) => ({ ...v, id }));
+  const q = S.lq.trim().toLowerCase();
+  const entries = q ? every.filter(e => (e.name + " " + (e.note || "")).toLowerCase().includes(q)) : every;
+  if (!every.length) return [listBar(), tripBar(), h("div", { class: "empty" },
     h("h2", { text: "הרשימה ריקה" }),
     h("p", { text: "בחרו פריטים מהקטלוג וקבעו כמה צריך. מי שאיתכם ברשימה יראה אותם מיד." }),
     h("button", { class: "btn primary", onclick: () => go("add") }, "הוספת פריטים"))];
   const todo = entries.filter(e => !e.done), done = entries.filter(e => e.done);
-  const out = [tripBar(), h("div", { class: "summary" }, h("strong", { text: todo.length ? (todo.length === 1 ? "פריט אחד לקנות" : todo.length + " פריטים לקנות") : "הכול נקנה" }), h("span", { text: done.length ? done.length + " כבר בעגלה" : "הקישו על העיגול כשהפריט בעגלה" }))];
+  if (q && !entries.length) return [listBar(), tripBar(), findBar(), h("div", { class: "empty" },
+    h("h2", { text: "לא נמצא ברשימה" }),
+    h("p", { dir: "auto", text: "אין ברשימה פריט בשם “" + S.lq.trim() + "”." }),
+    h("button", { class: "btn primary", onclick: () => { const v = S.lq.trim(); go("add"); S.q = v; render(); } }, "חיפוש בקטלוג"))];
+  const out = [listBar(), tripBar(), findBar(), q ? null : h("div", { class: "summary" }, h("strong", { text: todo.length ? (todo.length === 1 ? "פריט אחד לקנות" : todo.length + " פריטים לקנות") : "הכול נקנה" }), h("span", { text: done.length ? done.length + " כבר בעגלה" : "הקישו על העיגול כשהפריט בעגלה" }))];
   const groups = [], known = new Set();
   for (const c of S.catalog.categories) {
     known.add(c.id);
@@ -915,11 +1034,11 @@ function listView() {
   if (done.length) {
     done.sort((a, b) => a.name.localeCompare(b.name, "he"));
     out.push(h("section", { class: "group" }, h("h2", { text: "בעגלה · " + done.length }), h("ul", { class: "rows" }, done.map(listRow)),
-      h("div", {}, h("button", { class: "btn danger small" + (armed("clear") ? " armed" : ""), onclick: clearDone }, armed("clear") ? "הקישו שוב כדי לנקות " + done.length : "ניקוי הפריטים שנקנו"))));
+      q ? null : h("div", {}, h("button", { class: "btn danger small" + (armed("clear") ? " armed" : ""), onclick: clearDone }, armed("clear") ? "הקישו שוב כדי לנקות " + done.length : "ניקוי הפריטים שנקנו"))));
   }
-  out.push(h("div", { class: "list-actions" },
-    h("button", { class: "btn danger" + (armed("clear-all") ? " armed" : ""), onclick: clearAll }, armed("clear-all") ? "הקישו שוב כדי למחוק את כל " + entries.length + " הפריטים" : "מחיקת כל הרשימה")));
-  return out;
+  if (!q) out.push(h("div", { class: "list-actions" },
+    h("button", { class: "btn danger" + (armed("clear-all") ? " armed" : ""), onclick: clearAll }, armed("clear-all") ? "הקישו שוב כדי למחוק את כל " + entries.length + " הפריטים" : "מחיקת כל הפריטים")));
+  return out.filter(Boolean);
 }
 
 function freeBox(oc) {
@@ -937,6 +1056,7 @@ function addView() {
     h("button", { class: "btn primary", onclick: () => go("catalog") }, "לקטלוג"))];
   const q = S.q.trim().toLowerCase();
   const out = [
+    listBar(),
     h("input", { class: "search", id: "search", type: "search", placeholder: "חיפוש פריט", value: S.q, autocomplete: "off", "aria-label": "חיפוש פריט", oninput: (e) => { S.q = e.target.value; render(); } }),
   ];
   if (!q) out.push(h("div", { class: "chips", role: "group", "aria-label": "קטגוריה" },
@@ -985,13 +1105,69 @@ function loadHist() {
   S.histLoading = true;
   Store.loadHistory().then(h => { S.hist = h; }, () => { S.hist = []; S.histErr = true; }).finally(() => { S.histLoading = false; render(); });
 }
-/* Purchases that stuck: a "bought" later undone by "unbought" doesn't count. */
+/* Purchases that stuck: a "bought" undone by "unbought" soon after doesn't count. Putting an item back
+   on the list days later means buying it again, so the earlier purchase stays. */
 function purchases(evs) {
   const stacks = {}, out = [];
   evs.slice().sort((a, b) => a.at - b.at).forEach(e => {
-    if (e.type === "bought") { (stacks[e.item] = stacks[e.item] || []).push(e); out.push(e); }
-    else if (e.type === "unbought" && stacks[e.item] && stacks[e.item].length) { const b = stacks[e.item].pop(); out.splice(out.indexOf(b), 1); }
+    const k = (e.list || MAIN) + "~" + e.item, st = stacks[k] = stacks[k] || [];
+    if (e.type === "bought") { st.push(e); out.push(e); }
+    else if (e.type === "unbought" && st.length && e.at - st[st.length - 1].at < DAY / 2) { const b = st.pop(); out.splice(out.indexOf(b), 1); }
   });
+  return out;
+}
+/* The shopping trips, newest first, worked out from the history: everything bought between
+   התחלתי and סיימתי. Things bought without pressing התחלתי are grouped by day, with no duration. */
+function shoppings(hist) {
+  const out = [], open = {}, days = {};
+  const got = new Set(purchases(hist));
+  hist.slice().sort((a, b) => a.at - b.at).forEach(e => {
+    const lid = e.list || MAIN;
+    if (e.type === "started") { if (!open[lid]) { open[lid] = { id: e.id, list: lid, listName: e.listName, by: e.by, start: e.at, end: null, items: [], missing: null, left: 0 }; out.push(open[lid]); } }
+    else if (e.type === "finished") { const t = open[lid]; if (t) { t.end = e.at; t.left = e.qty || 0; t.missing = e.missing || null; t.listName = e.listName || t.listName; delete open[lid]; } }
+    else if (got.has(e)) {
+      if (open[lid]) { open[lid].items.push(e); return; }
+      const k = lid + "~" + dayStart(e.at);
+      if (!days[k]) { days[k] = { id: "d" + k, list: lid, listName: e.listName, by: e.by, start: e.at, end: null, loose: true, items: [], missing: null, left: 0 }; out.push(days[k]); }
+      days[k].items.push(e);
+    }
+  });
+  return out.filter(t => t.items.length || t.end || tripOn(t)).sort((a, b) => b.start - a.start);
+}
+const tripOn = (t) => !t.loose && !t.end && !!(S.trips[t.list] && S.trips[t.list].active);
+function lasted(t) {
+  if (tripOn(t)) return "עכשיו";
+  if (!t.end) return null;
+  const m = Math.max(1, Math.round((t.end - t.start) / 6e4));
+  if (m < 60) return m === 1 ? "דקה" : m + " דקות";
+  const hrs = Math.floor(m / 60), r = m % 60;
+  return (hrs === 1 ? "שעה" : hrs === 2 ? "שעתיים" : hrs + " שעות") + (r ? " ו-" + (r === 1 ? "דקה" : r + " דקות") : "");
+}
+const shopDate = (t) => new Date(t).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", ...(new Date(t).getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+const shopList = (t) => manyLists() || t.list !== MAIN ? listName(t.list) || t.listName : null;
+const itemsText = (n) => n === 1 ? "פריט אחד" : n + " פריטים";
+function shopRow(t) {
+  return h("li", {}, h("button", { class: "srow", onclick: () => { S.statsY = window.scrollY; S.shopOpen = t.id; render(); window.scrollTo(0, 0); } },
+    h("span", { class: "row-text" }, h("span", { class: "name", text: shopDate(t.start) }),
+      h("span", { class: "meta", dir: "auto", text: [shopList(t), lasted(t) || "משך לא נמדד", who(t.by)].filter(Boolean).join(" · ") })),
+    h("span", { class: "num", text: itemsText(t.items.length) })));
+}
+function shopView(t, catOf) {
+  const line = (e) => h("li", {}, h("div", { class: "srow" }, h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: e.name })), e.qty != null && e.unit ? h("span", { class: "qty", text: fmt(e.qty, e.unit) }) : null));
+  const times = t.loose ? null : t.end ? hhmm(t.start) + " עד " + hhmm(t.end) : "התחלה ב-" + hhmm(t.start);
+  const out = [
+    h("div", { class: "summary" }, h("strong", { text: shopDate(t.start) }), h("button", { class: "btn small", onclick: () => { S.shopOpen = null; render(); window.scrollTo(0, S.statsY || 0); } }, "חזרה")),
+    h("p", { class: "intro", dir: "auto", text: [shopList(t), times, who(t.by)].filter(Boolean).join(" · ") || "נקנה בלי ללחוץ על התחלתי" }),
+    h("div", { class: "tiles3", style: "grid-template-columns:repeat(2,minmax(0,1fr))" },
+      h("div", { class: "stat" }, h("b", { class: "text", text: lasted(t) || "לא נמדד" }), h("span", { text: "משך הקנייה" })),
+      h("div", { class: "stat" }, h("b", { class: "text", text: String(t.items.length) }), h("span", { text: "פריטים נקנו" })))];
+  const by = {}; t.items.forEach(e => { const c = catOf(e); (by[c] = by[c] || []).push(e); });
+  const order = S.catalog.categories.map(c => c.name), pos = (n) => order.includes(n) ? order.indexOf(n) : 1e6;
+  Object.entries(by).sort((a, b) => pos(a[0]) - pos(b[0])).forEach(([c, items]) => out.push(h("section", { class: "group" }, h("h2", { text: c + " · " + items.length }),
+    h("ul", { class: "rows" }, items.sort((a, b) => a.name.localeCompare(b.name, "he")).map(line)))));
+  if (!t.items.length) out.push(h("p", { class: "intro", text: "לא סומנו פריטים שנקנו." }));
+  if (t.missing && t.missing.length) out.push(h("section", { class: "group" }, h("h2", { text: "לא נקנו · " + t.missing.length }), h("ul", { class: "rows" }, t.missing.map(line))));
+  else if (t.left) out.push(h("p", { class: "intro", text: "לא נקנו: " + itemsText(t.left) }));
   return out;
 }
 function sumQty(list) {
@@ -999,18 +1175,17 @@ function sumQty(list) {
   return Object.entries(by).map(([u, q]) => fmt(Math.round(q * 100) / 100, u)).join(" + ");
 }
 function who(id) { return id ? (S.names[id] || "") : ""; }
-function evRow(e, showName) {
-  const trip = e.type === "started" || e.type === "finished";
-  const parts = [EV_LABEL[e.type] || e.type, trip ? (e.type === "finished" ? (e.qty ? "לא נקנו " + e.qty : "הכול נקנה") : null) : e.qty != null && e.unit && e.type !== "removed" && e.type !== "unbought" ? fmt(e.qty, e.unit) : null, who(e.by)].filter(Boolean);
-  if (trip) return h("li", {}, h("div", { class: "srow" },
-    h("span", { class: "row-text" }, h("span", { class: "name", text: parts.shift() }), h("span", { class: "meta", text: parts.join(" · ") })),
-    h("span", { class: "ev-when", text: when(e.at) })));
+function evRow(e) {
+  const parts = [e.qty != null && e.unit && e.type !== "removed" && e.type !== "unbought" ? fmt(e.qty, e.unit) : null, who(e.by)].filter(Boolean);
   return h("li", {}, h("div", { class: "srow" },
-    h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: showName ? e.name : parts.shift() }), h("span", { class: "meta", text: parts.join(" · ") })),
+    h("span", { class: "row-text" }, h("span", { class: "name", text: EV_LABEL[e.type] || e.type }), h("span", { class: "meta", text: parts.join(" · ") })),
     h("span", { class: "ev-when", text: when(e.at) })));
 }
 function statsView() {
   if (!S.hist) { if (!S.histLoading) loadHist(); return [h("div", { class: "empty" }, h("h2", { text: "טוען נתונים" }))]; }
+  const catOf = (e) => e.catName || (() => { const f = findItem(e.item); return f ? f.cat.name : "אחר"; })();
+  const shops = shoppings(S.hist);
+  if (S.shopOpen) { const t = shops.find(t => t.id === S.shopOpen); if (t) return shopView(t, catOf); S.shopOpen = null; }
   const out = [];
   out.push(h("div", { class: "chips", role: "group", "aria-label": "טווח זמן" },
     [[7, "שבוע"], [30, "30 יום"], [90, "3 חודשים"], [0, "הכול"]].map(([d, l]) =>
@@ -1036,12 +1211,12 @@ function statsView() {
       h("div", { class: "stat" }, h("b", { text: String(pb.length) }), h("span", { text: pb.length === 1 ? "קנייה" : "קניות" })),
       h("div", { class: "stat" }, h("b", { text: sumQty(pb) || "–" }), h("span", { text: "סך הכול" })),
       h("div", { class: "stat" }, h("b", { text: gap != null ? String(gap) : "–" }), h("span", { text: "ימים בין קניות, בממוצע" }))));
-    out.push(h("section", { class: "group" }, h("h2", { text: "מה קרה" }), h("ul", { class: "rows" }, mine.map(e => evRow(e, false)))));
+    out.push(h("section", { class: "group" }, h("h2", { text: "מה קרה" }), h("ul", { class: "rows" }, mine.map(evRow))));
     return out;
   }
 
   // Overview
-  const trips = Math.max(evs.filter(e => e.type === "finished").length, new Set(bought.map(e => dayStart(e.at))).size);
+  const mineShops = shops.filter(t => t.start >= from);
   const added = evs.filter(e => e.type === "added");
 
   // Time from being added to being bought, per purchase that has an "added" before it
@@ -1052,8 +1227,12 @@ function statsView() {
   const waitText = avgWait == null ? "–" : inHours ? String(Math.max(1, Math.round(avgWait / 36e5))) : String(Math.round(avgWait / DAY * 10) / 10);
   out.push(h("div", { class: "tiles3" },
     h("div", { class: "stat" }, h("b", { text: String(bought.length) }), h("span", { text: "פריטים נקנו" })),
-    h("div", { class: "stat" }, h("b", { text: String(trips) }), h("span", { text: "ימי קניות" })),
+    h("div", { class: "stat" }, h("b", { text: String(mineShops.length) }), h("span", { text: mineShops.length === 1 ? "קנייה" : "קניות" })),
     h("div", { class: "stat" }, h("b", { text: waitText }), h("span", { text: (inHours ? "שעות" : "ימים") + " מהוספה ועד קנייה, בממוצע" }))));
+
+  if (mineShops.length) out.push(h("section", { class: "group" }, h("h2", { text: "קניות אחרונות" }),
+    h("ul", { class: "rows" }, (S.shopsAll ? mineShops : mineShops.slice(0, 8)).map(shopRow)),
+    mineShops.length > 8 && !S.shopsAll ? h("div", {}, h("button", { class: "btn small", onclick: () => { S.shopsAll = true; render(); } }, "הצגת כל " + mineShops.length + " הקניות")) : null));
 
   const byItem = {};
   bought.forEach(e => { (byItem[e.item] = byItem[e.item] || []).push(e); });
@@ -1066,7 +1245,6 @@ function statsView() {
       h("span", { class: "row-text" }, h("span", { class: "name", dir: "auto", text: t.name }), h("span", { class: "meta", text: [t.total, "נקנה לאחרונה " + daysAgo(t.last)].filter(Boolean).join(" · ") })),
       h("span", { class: "num", text: t.n === 1 ? "פעם אחת" : t.n + " פעמים" })))))));
   // Purchases per category
-  const catOf = (e) => e.catName || (findItem(e.item) || {}).catName || (() => { const c = S.catalog.categories.find(c => c.items.some(i => i.id === e.item)); return c ? c.name : "אחר"; })();
   const byCat = {};
   bought.forEach(e => { const c = catOf(e); byCat[c] = (byCat[c] || 0) + 1; });
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
@@ -1076,11 +1254,9 @@ function statsView() {
       h("span", { class: "num", text: n === 1 ? "פריט אחד" : n + " פריטים" })))))));
   const removed = evs.filter(e => e.type === "removed");
   if (added.length) out.push(h("p", { class: "intro", text: "נוספו לרשימה " + added.length + " פריטים" + (removed.length ? ", ו-" + removed.length + " מהם הוסרו בלי שנקנו." : ".") }));
-  const recent = evs.slice().sort((a, b) => b.at - a.at).slice(0, 40);
-  out.push(h("section", { class: "group" }, h("h2", { text: "פעילות אחרונה" }), h("ul", { class: "rows" }, recent.map(e => evRow(e, true)))));
   out.push(h("section", { class: "export" },
     h("h2", { class: "sec-title", text: "ייצוא ל-Google Sheets" }),
-    h("p", { class: "intro", text: "כל הפעולות בטווח שנבחר (" + evs.length + " שורות): תאריך, שעה, פעולה, פריט, קטגוריה, כמות, יחידה ומי." }),
+    h("p", { class: "intro", text: "כל הפעולות בטווח שנבחר (" + evs.length + " שורות): תאריך, שעה, פעולה, פריט, קטגוריה, כמות, יחידה, מי ואיזו רשימה." }),
     h("div", { class: "btns" },
       h("button", { class: "btn primary", onclick: () => copyExport(evs, catOf) }, "העתקה להדבקה בגיליון"),
       h("button", { class: "btn", onclick: () => downloadExport(evs, catOf) }, "הורדת קובץ CSV"))));
@@ -1089,11 +1265,11 @@ function statsView() {
 const UNIT_TEXT = (u) => (UNITS[u] && UNITS[u].label) || u || "";
 function exportRows(evs, catOf) {
   const pad = (n) => String(n).padStart(2, "0");
-  const rows = [["תאריך", "שעה", "פעולה", "פריט", "קטגוריה", "כמות", "יחידה", "מי"]];
+  const rows = [["תאריך", "שעה", "פעולה", "פריט", "קטגוריה", "כמות", "יחידה", "מי", "רשימה"]];
   evs.slice().sort((a, b) => a.at - b.at).forEach(e => {
     const d = new Date(e.at);
     rows.push([d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), pad(d.getHours()) + ":" + pad(d.getMinutes()),
-      EV_LABEL[e.type] || e.type, e.name || "", catOf(e), e.qty == null ? "" : String(e.qty), UNIT_TEXT(e.unit), who(e.by)]);
+      EV_LABEL[e.type] || e.type, e.name || "", catOf(e), e.qty == null ? "" : String(e.qty), UNIT_TEXT(e.unit), who(e.by), listName(e.list || MAIN) || e.listName || ""]);
   });
   return rows;
 }
@@ -1242,7 +1418,7 @@ function catalogView() {
 }
 
 /* ---------- actions ---------- */
-function go(v) { S.view = v; S.confirm = null; if (v === "stats") { S.hist = null; S.statItem = null; } render(); window.scrollTo(0, 0); }
+function go(v) { S.view = v; S.confirm = null; S.lq = ""; if (v === "stats") { S.hist = null; S.statItem = null; S.shopOpen = null; S.shopsAll = false; } render(); window.scrollTo(0, 0); }
 function clean(e) { const { id, ...rest } = e; return rest; }
 function toggle(e) {
   Store.logEvent(e.done ? "unbought" : "bought", e);
@@ -1286,21 +1462,74 @@ function openSheet(id) {
   if (!found && !on) return;
   const unit = on ? on.unit : found.item.unit;
   S.sheet = {
-    id, name: found ? found.item.name : on.name, free: !found,
+    lid: S.cur, id, name: found ? found.item.name : on.name, free: !found,
     cat: found ? found.cat.id : on.cat, catName: found ? found.cat.name : (on.catName || "אחר"),
     unit, qty: on ? +on.qty : unitOf(unit).presets[0], note: on ? (on.note || "") : "", onList: !!on,
     photo: on ? validPhoto(on.photo) : null,
   };
-  S.confirm = null; renderSheet(true);
+  S.confirm = null; S.sheetY = window.scrollY; renderSheet(true);
 }
 function openFree(name) {
   const oc = openCat();
   const existing = Object.entries(S.list).find(([, v]) => v.name === name && !findItem(v.itemId));
   if (existing) return openSheet(existing[0]);
-  S.sheet = { id: uid("f_"), name, free: true, cat: oc ? oc.id : "other", catName: oc ? oc.name : "אחר", unit: "pcs", qty: 1, note: "", onList: false, photo: null };
-  S.confirm = null; render(); renderSheet(true);
+  S.sheet = { lid: S.cur, id: uid("f_"), name, free: true, cat: oc ? oc.id : "other", catName: oc ? oc.name : "אחר", unit: "pcs", qty: 1, note: "", onList: false, photo: null };
+  S.confirm = null; S.sheetY = window.scrollY; render(); renderSheet(true);
 }
-function closeSheet() { S.sheet = null; renderSheet(); }
+function closeSheet() {
+  const was = S.sheet || S.manage; S.sheet = null; S.manage = false; renderSheet();
+  // Typing a note opens the keyboard, which can shift the page behind the sheet; put it back.
+  if (was && S.sheetY != null && window.scrollY !== S.sheetY) window.scrollTo(0, S.sheetY);
+}
+/* ---------- managing the lists ---------- */
+function openManage() { S.manage = true; S.sheet = null; S.confirm = null; S.sheetY = window.scrollY; renderSheet(true); }
+function nameTaken(name, but) { return allLists().some(l => l.id !== but && l.name === name); }
+function renameList(l, v) {
+  const name = v.trim();
+  delete S.drafts["ln-" + l.id];
+  if (name && name !== l.name) { if (nameTaken(name, l.id)) toast("כבר יש רשימה בשם " + name); else { Store.saveList({ ...l, name }).catch(() => {}); toast("השם שונה ל" + name); } }
+  renderSheet();
+}
+function addList() {
+  const name = draft("new-list").trim(); if (!name) return;
+  if (nameTaken(name)) return toast("כבר יש רשימה בשם " + name);
+  S.drafts["new-list"] = "";
+  const l = { id: uid("l_"), name, at: Date.now() };
+  Store.saveList(l).catch(() => {});
+  S.sheetY = 0; closeSheet(); pickList(l.id); toast("נפתחה רשימה: " + name);
+}
+function closeList(l) {
+  if (openLists().length < 2) return;
+  if (S.trips[l.id] && S.trips[l.id].active) return toast("יש קנייה פעילה ברשימה הזו. הקישו קודם על סיימתי.");
+  Store.saveList({ ...l, closed: true }).catch(() => {}); renderSheet();
+  toast("נסגרה: " + l.name, { label: "ביטול", run: () => { Store.saveList({ ...l, closed: false }).catch(() => {}); renderSheet(); } });
+}
+function deleteList(l) {
+  const k = "list:" + l.id;
+  if (!armed(k)) { arm(k); renderSheet(); return; }
+  S.confirm = null; Store.dropList(l.id).catch(() => {}); renderSheet(); toast("נמחקה: " + l.name);
+}
+function manageSheet() {
+  const open = openLists(), closed = allLists().filter(l => !open.some(o => o.id === l.id));
+  const count = (l) => Object.keys(S.all[l.id] || {}).length;
+  return [
+    h("div", { class: "backdrop", onclick: closeSheet }),
+    h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "ניהול רשימות" }, h("div", { class: "wrap" },
+      h("div", { class: "sheet-head" },
+        h("div", {}, h("h2", { text: "הרשימות שלכם" }), h("p", { text: "כל הרשימות משתמשות באותו קטלוג. כדי לשנות שם, הקישו עליו." })),
+        h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירת החלון", onclick: closeSheet }, "✕")),
+      h("ul", { class: "mlists" }, open.map(l => { const k = "ln-" + l.id; return h("li", {},
+        h("input", { id: k, dir: "auto", maxlength: "30", autocomplete: "off", enterkeyhint: "done", "aria-label": "שם הרשימה " + l.name, value: S.drafts[k] != null ? S.drafts[k] : l.name,
+          oninput: (e) => (S.drafts[k] = e.target.value), onchange: (e) => renameList(l, e.target.value), onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); } }),
+        open.length > 1 ? h("button", { class: "btn small", "aria-label": "סגירת הרשימה " + l.name, onclick: () => closeList(l) }, "סגירה") : null); })),
+      h("form", { class: "inline", onsubmit: (e) => { e.preventDefault(); addList(); } },
+        h("input", { id: "new-list", dir: "auto", maxlength: "30", placeholder: "רשימה חדשה, למשל: קצב", autocomplete: "off", "aria-label": "שם לרשימה חדשה", value: draft("new-list"), oninput: (e) => (S.drafts["new-list"] = e.target.value) }),
+        h("button", { class: "btn small primary", type: "submit" }, "פתיחה")),
+      closed.length ? h("div", {}, h("span", { class: "label", text: "רשימות סגורות" }), h("ul", { class: "mlists" }, closed.map(l => h("li", {},
+        h("span", { class: "name", dir: "auto", text: l.name + (count(l) ? " · " + itemsText(count(l)) : "") }),
+        h("button", { class: "btn small", "aria-label": "פתיחה מחדש של " + l.name, onclick: () => { Store.saveList({ ...l, closed: false }).catch(() => {}); renderSheet(); } }, "פתיחה מחדש"),
+        h("button", { class: "btn small danger" + (armed("list:" + l.id) ? " armed" : ""), "aria-label": "מחיקת הרשימה " + l.name, onclick: () => deleteList(l) }, armed("list:" + l.id) ? "למחוק לתמיד?" : "מחיקה"))))) : null))];
+}
 function setUnit(u) {
   const s = S.sheet, from = s.unit;
   if (from === "kg" && u === "g") s.qty = Math.max(50, Math.round(s.qty * 1000 / 50) * 50);
@@ -1313,17 +1542,17 @@ function sheetPhoto(id) {
   const s = S.sheet; if (!s) return;
   if (!s.free) { editCat(cat => { const i = findIn(cat, s.id); if (i) i.photo = id; }); return; }
   s.photo = id;
-  const prev = S.list[s.id];
-  if (prev) Store.setItem(s.id, { ...prev, photo: id }).catch(() => {});
+  const prev = (S.all[s.lid] || {})[s.id];
+  if (prev) Store.setItem(s.id, { ...prev, photo: id }, s.lid).catch(() => {});
   renderSheet();
 }
 function saveSheet() {
-  const s = S.sheet, prev = S.list[s.id];
+  const s = S.sheet, prev = (S.all[s.lid] || {})[s.id];
   const data = { itemId: s.id, name: s.name, cat: s.cat, catName: s.catName, qty: s.qty, unit: s.unit, note: s.note.trim(), done: prev ? !!prev.done : false, by: prev ? (prev.by || null) : (S.myId || null), at: prev ? (prev.at || Date.now()) : Date.now() };
   if (s.free && s.photo) data.photo = s.photo;
-  if (!prev) Store.logEvent("added", { ...data, id: s.id });
-  else if (prev.qty !== data.qty || prev.unit !== data.unit) Store.logEvent("changed", { ...data, id: s.id });
-  Store.setItem(s.id, data).then(() => {}, () => {});
+  if (!prev) Store.logEvent("added", { ...data, id: s.id }, s.lid);
+  else if (prev.qty !== data.qty || prev.unit !== data.unit) Store.logEvent("changed", { ...data, id: s.id }, s.lid);
+  Store.setItem(s.id, data, s.lid).then(() => {}, () => {});
   toast((prev ? "עודכן: " : "נוסף: ") + s.name + ", " + fmt(s.qty, s.unit));
   closeSheet();
 }
@@ -1331,19 +1560,24 @@ function removeFromSheet() {
   const s = S.sheet;
   if (!armed("sheet-remove")) { S.confirm = "sheet-remove"; renderSheet(); return; }
   S.confirm = null; closeSheet();
-  removeEntries([s.id], "הוסר: " + s.name);
+  removeEntries([s.id], "הוסר: " + s.name, s.lid);
 }
 function renderSheet(focus) {
   const root = $("#sheet-root"), s = S.sheet;
+  if (S.manage) { redraw(root, manageSheet); if (focus) $("#sheet-close").focus({ preventScroll: true }); return; }
   if (!s) { root.replaceChildren(); return; }
+  redraw(root, () => sheetParts(s));
+  if (focus) { const c = document.getElementById("sheet-close"); if (c) c.focus({ preventScroll: true }); }
+}
+function sheetParts(s) {
   const u = unitOf(s.unit);
   const photo = s.free ? s.photo : (findItem(s.id) || { item: {} }).item.photo;
   const picker = photoPicker("sheet-photo", photo ? "החלפת תמונה" : "הוספת תמונה", sheetPhoto, "btn small");
-  root.replaceChildren(
+  return [
     h("div", { class: "backdrop", onclick: closeSheet }),
     h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "כמות של " + s.name }, h("div", { class: "wrap" },
       h("div", { class: "sheet-head" },
-        h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (s.onList ? " · ברשימה" : "") })),
+        h("div", {}, h("h2", { dir: "auto", text: s.name }), h("p", { text: s.catName + (manyLists() ? " · " + (s.onList ? "כבר ב" : "ל") + "רשימת " + (listName(s.lid) || "") : s.onList ? " · ברשימה" : "") })),
         h("button", { class: "icon-btn", id: "sheet-close", "aria-label": "סגירה", onclick: closeSheet }, "✕")),
       (photo || picker) ? h("div", { class: "photo" }, img(photo), h("div", { class: "acts" }, picker,
         photo && Store.assets ? h("button", { class: "btn small", onclick: () => sheetPhoto(null) }, "הסרת התמונה") : null)) : null,
@@ -1357,8 +1591,7 @@ function renderSheet(focus) {
         h("input", { class: "note-in", id: "sheet-note", dir: "auto", placeholder: "למשל: בשלים, אורגני", value: s.note, autocomplete: "off", oninput: (e) => (s.note = e.target.value), onkeydown: (e) => { if (e.key === "Enter") saveSheet(); } })),
       h("div", { class: "sheet-actions" },
         s.onList ? h("button", { class: "btn danger" + (armed("sheet-remove") ? " armed" : ""), onclick: removeFromSheet }, armed("sheet-remove") ? "הקישו שוב להסרה" : "הסרה") : null,
-        h("button", { class: "btn primary", onclick: saveSheet }, s.onList ? "שמירה · " + fmt(s.qty, s.unit) : "הוספה לרשימה · " + fmt(s.qty, s.unit))))));
-  if (focus) { const c = document.getElementById("sheet-close"); if (c) c.focus({ preventScroll: true }); }
+        h("button", { class: "btn primary", onclick: saveSheet }, s.onList ? "שמירה · " + fmt(s.qty, s.unit) : "הוספה לרשימה · " + fmt(s.qty, s.unit)))))];
 }
 
 /* ---------- boot ---------- */
@@ -1366,7 +1599,7 @@ function renderSheet(focus) {
    to the app, compare the saved copy with the one on GitHub; if it changed, refresh once. */
 let lastUpdateCheck = 0;
 async function checkForUpdate() {
-  if (Date.now() - lastUpdateCheck < 60e3 || document.hidden || S.sheet) return;
+  if (Date.now() - lastUpdateCheck < 60e3 || document.hidden || S.sheet || S.manage) return;
   lastUpdateCheck = Date.now();
   try {
     const url = location.pathname;
@@ -1379,7 +1612,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 setTimeout(checkForUpdate, 3000);
 
 document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (S.sheet || S.manage)) closeSheet(); });
+try { S.want = localStorage.getItem("basket-cur") || MAIN; } catch (e) {}
+// The search bar in the list sticks right under the header, whatever its height.
+const setHead = () => document.documentElement.style.setProperty("--head", document.querySelector("header.top").offsetHeight + "px");
+setHead(); if (window.ResizeObserver) new ResizeObserver(setHead).observe(document.querySelector("header.top"));
 renderChrome();
 Store.init();
 </script>
