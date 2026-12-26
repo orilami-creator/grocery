@@ -421,6 +421,7 @@ function normalizeCatalog(d) {
   const extra = {};
   if (+d.orderSince) extra.orderSince = +d.orderSince;
   if (+d.wipeSince) extra.wipeSince = +d.wipeSince;
+  if (+d.secVersion) extra.secVersion = +d.secVersion;
   return { version: +d.version || 0, ...extra, ...(removed.length ? { removed } : {}), categories: cats.filter(c => c && c.id).map(c => {
     const sections = (Array.isArray(c.sections) ? c.sections : []).map(String).filter(Boolean);
     return {
@@ -438,6 +439,19 @@ function bySection(c, items) {
 }
 /* Bring catalog.json updates into a catalog saved on this device, keeping the device's own edits. */
 function mergeCatalog(mine, file) {
+  const merged = mergeItems(mine, file);
+  if ((file.secVersion || 0) <= (mine.secVersion || 0)) return merged;
+  // catalog.json changed the parts inside categories: use its parts, plus any that still hold items here.
+  // Counted apart from `version`, because a phone with an older copy of the app may bring in the items first.
+  const out = merged || structuredClone(mine);
+  file.categories.forEach(fc => {
+    const c = out.categories.find(k => k.id === fc.id); if (!c || !fc.sections.length) return;
+    c.sections = [...fc.sections, ...(c.sections || []).filter(n => !fc.sections.includes(n) && c.items.some(i => i.sec === n))];
+  });
+  out.secVersion = file.secVersion;
+  return out;
+}
+function mergeItems(mine, file) {
   if ((file.version || 0) <= (mine.version || 0)) return null;
   const out = structuredClone(mine), have = new Set();
   out.categories.forEach(c => c.items.forEach(i => have.add(i.id)));

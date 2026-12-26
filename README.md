@@ -11,7 +11,7 @@ A Hebrew (RTL), mobile-first grocery list for two people. Pick items from a clos
 | `firestore.rules` | Security rules for Firestore: only your two emails get in. |
 | `icon-180.png`, `icon-512.png` | The home screen icon. |
 | `.gitlab-ci.yml` | Publishes the site with GitLab Pages (copies the site files into `public/`). |
-| `catalog.json` | The starter catalog: 8 categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
+| `catalog.json` | The starter catalog: the categories and their items. Loaded on a device's first visit; when its `version` goes up, new items are added to phones that already have a catalog. |
 
 ## Features
 
@@ -72,5 +72,5 @@ The first phone to connect starts the shared catalog from its own saved catalog 
   - To add items for phones that already saved the catalog: raise `version`, and give the new items (or categories) `since: <new version>`. Their own edits and deletions are kept.
   - To take items out on those phones too, list them in the top-level `removed` as `{ id, since: <new version> }`.
   - A category's `nameSince: <new version>` renames it; top-level `orderSince: <new version>` applies the file's category order; `wipeSince: <new version>` clears the shared list, history and shopping status once (catalog, names and photos stay). An item's `nameSince: <v>` renames it and `moveSince: <v>` moves it to the category it's listed under in the file; items already on the list follow (category and name), nothing is removed from the list.
-  - `sections` (ירקות/פירות, חלבי/בשרי/פרווה) currently split ירקות and מקרר.
+  - Top-level `secVersion`: raise it when a category's `sections` change; phones then use the file's sections, keeping any that still hold items.
 - list items, keyed by catalog item id (or `f_…` for free-text items; a second one of the same item is `<item id>__<random>`, and its photo stays with that entry): `{ itemId, name, cat, catName, qty, unit, note, done, by, at, photo? }`

@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "orderSince": 7,
   "wipeSince": 7,
   "removed": [
@@ -113,8 +113,9 @@
         },
         {
           "id": "i_coffee",
-          "name": "קפה",
-          "unit": "pack"
+          "name": "קפה נמס",
+          "unit": "pack",
+          "nameSince": 9
         },
         {
           "id": "i_tea",
@@ -167,6 +168,18 @@
           "name": "פטריות חתוכות",
           "unit": "pcs",
           "since": 8
+        },
+        {
+          "id": "i_hbzyn6i",
+          "unit": "pack",
+          "since": 9,
+          "name": "קפה שחור"
+        },
+        {
+          "id": "i_xcljt9x",
+          "unit": "pcs",
+          "since": 9,
+          "name": "מלפפון חמוץ"
         }
       ]
     },
@@ -299,6 +312,12 @@
           "id": "i_sponges",
           "name": "ספוגים",
           "unit": "pack"
+        },
+        {
+          "id": "i_k5ur8am",
+          "unit": "pack",
+          "since": 9,
+          "name": "טישו"
         }
       ]
     },
@@ -306,6 +325,7 @@
       "id": "c_drinks",
       "name": "שתיה",
       "open": false,
+      "since": 7,
       "items": [
         {
           "id": "i_dr-beer",
@@ -361,20 +381,19 @@
           "unit": "bottle",
           "since": 7
         }
-      ],
-      "since": 7
+      ]
     },
     {
       "id": "c_frozen",
-      "name": "קפואים",
+      "name": "בשר ועופות",
       "open": false,
       "sections": [
         "בשר",
         "עוף",
-        "דגים",
-        "ירקות",
-        "אחר"
+        "דגים"
       ],
+      "since": 6,
+      "nameSince": 9,
       "items": [
         {
           "id": "i_fz-shoulder5",
@@ -438,47 +457,18 @@
           "unit": "kg",
           "sec": "עוף",
           "since": 6
-        },
-        {
-          "id": "i_fz-broccoli",
-          "name": "ברוקולי",
-          "unit": "pcs",
-          "sec": "ירקות",
-          "since": 6
-        },
-        {
-          "id": "i_fz-green-beans",
-          "name": "שעועית ירוקה",
-          "unit": "pcs",
-          "sec": "ירקות",
-          "since": 6
-        },
-        {
-          "id": "i_fz-edamame",
-          "name": "אדממה",
-          "unit": "pcs",
-          "sec": "ירקות",
-          "since": 6
-        },
-        {
-          "id": "i_fz-malawach",
-          "name": "מלוואח",
-          "unit": "pcs",
-          "sec": "אחר",
-          "since": 6
         }
-      ],
-      "since": 6
+      ]
     },
     {
       "id": "c_fridge",
-      "name": "מקרר",
+      "name": "מקרר חלבי",
       "open": false,
       "sections": [
         "חלבי",
-        "בשרי",
         "פרווה"
       ],
+      "nameSince": 9,
       "items": [
         {
           "id": "i_soy-milk",
@@ -551,27 +541,6 @@
           "sec": "חלבי"
         },
         {
-          "id": "i_pastrami",
-          "name": "פסטרמה",
-          "unit": "g",
-          "sec": "בשרי",
-          "since": 3
-        },
-        {
-          "id": "i_salami",
-          "name": "סלמי",
-          "unit": "g",
-          "sec": "בשרי",
-          "since": 3
-        },
-        {
-          "id": "i_roast-beef",
-          "name": "רוסטביף",
-          "unit": "g",
-          "sec": "בשרי",
-          "since": 3
-        },
-        {
           "id": "i_eggs",
           "name": "ביצים",
           "unit": "pack",
@@ -636,6 +605,12 @@
           "id": "i_spinach",
           "name": "תרד",
           "unit": "pack"
+        },
+        {
+          "id": "i_9rvkdsj",
+          "unit": "pack",
+          "since": 9,
+          "name": "כרישה"
         }
       ]
     },
@@ -647,6 +622,7 @@
         "ירקות",
         "פירות"
       ],
+      "nameSince": 7,
       "items": [
         {
           "id": "i_tomato",
@@ -824,8 +800,7 @@
           "unit": "pcs",
           "sec": "פירות"
         }
-      ],
-      "nameSince": 7
+      ]
     },
     {
       "id": "c_baby",
@@ -861,6 +836,106 @@
           "id": "i_baby-shampoo",
           "name": "שמפו לתינוק",
           "unit": "bottle"
+        },
+        {
+          "id": "i_j2of8yw",
+          "unit": "pcs",
+          "since": 9,
+          "name": "משטח החתלה"
+        }
+      ]
+    },
+    {
+      "id": "c_xsyhed1",
+      "since": 9,
+      "name": "קפואים",
+      "items": [
+        {
+          "id": "i_fz-broccoli",
+          "name": "ברוקולי",
+          "unit": "pcs",
+          "since": 6,
+          "moveSince": 9
+        },
+        {
+          "id": "i_fz-edamame",
+          "name": "אדממה",
+          "unit": "pcs",
+          "since": 6,
+          "moveSince": 9
+        },
+        {
+          "id": "i_fz-malawach",
+          "name": "מלוואח",
+          "unit": "pcs",
+          "since": 6,
+          "moveSince": 9
+        },
+        {
+          "id": "i_fz-green-beans",
+          "name": "שעועית ירוקה",
+          "unit": "pcs",
+          "since": 6,
+          "moveSince": 9
+        }
+      ]
+    },
+    {
+      "id": "c_0ni3z97",
+      "since": 9,
+      "name": "מקרר בשרי",
+      "items": [
+        {
+          "id": "i_pastrami",
+          "name": "פסטרמה",
+          "unit": "g",
+          "since": 3,
+          "moveSince": 9
+        },
+        {
+          "id": "i_salami",
+          "name": "סלמי",
+          "unit": "g",
+          "since": 3,
+          "moveSince": 9
+        },
+        {
+          "id": "i_roast-beef",
+          "name": "רוסטביף",
+          "unit": "g",
+          "since": 3,
+          "moveSince": 9
+        }
+      ]
+    },
+    {
+      "id": "c_e2bi9h0",
+      "since": 9,
+      "name": "מעדניה",
+      "items": [
+        {
+          "id": "i_av62vez",
+          "unit": "g",
+          "since": 9,
+          "name": "חומוס במשקל"
+        },
+        {
+          "id": "i_7u6wyk4",
+          "unit": "g",
+          "since": 9,
+          "name": "זיתים במשקל"
+        },
+        {
+          "id": "i_yp8qti7",
+          "unit": "g",
+          "since": 9,
+          "name": "כרובית בטחינה"
+        },
+        {
+          "id": "i_bm6kc9c",
+          "unit": "g",
+          "since": 9,
+          "name": "מטבוחה במשקל"
         }
       ]
     },
@@ -870,5 +945,6 @@
       "open": true,
       "items": []
     }
-  ]
+  ],
+  "secVersion": 1
 }
